@@ -93,7 +93,9 @@ export async function launchResumedPiSubagent(
 			pinnedModel,
 			{ scope: request.modelScope },
 			"the resumed session's stored model",
-			"resume keeps a session's model, so launch a new subagent with an in-scope model instead",
+			request.modelScope?.length === 0
+				? "no scoped model is still registered with configured authentication"
+				: "resume keeps a session's model, so launch a new subagent with an in-scope model instead",
 		);
 	}
 	request.acquisitionSignal?.throwIfAborted();

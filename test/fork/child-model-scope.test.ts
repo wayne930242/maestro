@@ -42,7 +42,7 @@ it("filters a stale scope on spawn and rechecks it on resume", async () =>
 		registry.hasConfiguredAuth = () => false;
 		await assert.rejects(
 			f.adapter.resume({ name: "resumed", sessionId: h.sessionId }),
-			/outside this session's model scope/,
+			/no scoped model is still registered with configured authentication$/,
 		);
 		assert.equal(commands.length, 1);
 	}));

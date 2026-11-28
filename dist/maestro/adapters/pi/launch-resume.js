@@ -45,7 +45,9 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
         if (!stored)
             throw new Error(`Cannot resume ${request.sessionFile} in a scoped session: it records no model to check against the scope (--models / enabledModels).`);
         pinnedModel = `${stored.provider}/${stored.modelId}`;
-        assertModelInScope(pinnedModel, { scope: request.modelScope }, "the resumed session's stored model", "resume keeps a session's model, so launch a new subagent with an in-scope model instead");
+        assertModelInScope(pinnedModel, { scope: request.modelScope }, "the resumed session's stored model", request.modelScope?.length === 0
+            ? "no scoped model is still registered with configured authentication"
+            : "resume keeps a session's model, so launch a new subagent with an in-scope model instead");
     }
     request.acquisitionSignal?.throwIfAborted();
     const surface = operations.nativeExecution
