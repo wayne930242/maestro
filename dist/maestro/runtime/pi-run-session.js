@@ -16,6 +16,7 @@ import { markCompletionDetected, markCompleted, markFailed, markDelivery, observ
 import { FileWakeRegistry } from "../core/wake.js";
 import { SupervisionCoordinator } from "../core/supervision.js";
 import { assertModelInScope, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, } from "../core/routing.js";
+import { childModelScope } from "../adapters/pi/launch-command.js";
 import { loadPaneConfig } from "../core/config/pane-config.js";
 import { DelegatedMarkers } from "./delegated-marker.js";
 import { createRunSession, } from "./run-session.js";
@@ -724,7 +725,7 @@ export function createDefaultRunSession(options, previous) {
                 handoff: { leafId: input.leafId },
                 parent: { ...snapshot.parent },
                 runtimePlan: input.runtimePlan,
-                modelScope: snapshot.modelRegistry.scope,
+                modelScope: childModelScope(snapshot.modelRegistry),
                 behavior: {
                     deniedTools: [],
                     autoExit: false,

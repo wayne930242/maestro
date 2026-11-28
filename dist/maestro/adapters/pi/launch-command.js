@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { formatInheritedModelScope, MODEL_SCOPE_ENV, modelScopeOf, } from "../../core/routing.js";
+import { formatInheritedModelScope, MODEL_SCOPE_ENV, modelScopeOf, parseExactModelRef, } from "../../core/routing.js";
 import { childDelegationDepth, DELEGATION_DEPTH_ENV, } from "../../core/delegation-depth.js";
 import { shellQuote } from "../../core/shell.js";
 /**
@@ -7,6 +7,15 @@ import { shellQuote } from "../../core/shell.js";
  * `entry.ts` when run from source. A terminal host passes its own wrapper.
  */
 export const DEFAULT_CHILD_ENTRY_PATH = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./child/entry.ts" : "./child/entry.js", import.meta.url));
+/** Pi snapshots the session scope at startup; its registry and auth can change
+ * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
+export function childModelScope(registry) {
+    return registry.scope?.filter((ref) => {
+        const exact = parseExactModelRef(ref);
+        const model = exact && registry.find(exact.provider, exact.modelId);
+        return model && registry.hasConfiguredAuth(model);
+    });
+}
 /**
  * `--models <refs>` for a scoped parent, or nothing when unscoped. Pi reads
  * these as patterns, so this is only a hint for the child's own model

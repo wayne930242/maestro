@@ -3,6 +3,7 @@ import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { readSubagentActivityFile } from "./activity-file.js";
 import { markCompletionDetected, markInterruptRequested, observeActivity, observePaneInspection, } from "../../core/lifecycle.js";
+import { childModelScope } from "./launch-command.js";
 import { isThinkingLevel, parseExactModelRef, resolveRuntimePlan, } from "../../core/routing.js";
 import { hostProcessProbe, judgeProcessIdentity, terminateProcessIdentity, } from "./process-identity.js";
 import { launchOperationsFromSurface, settleBefore, } from "./launch-operations.js";
@@ -108,7 +109,7 @@ export class PiHarnessAdapter {
             parent: this.options.parent,
             runtimePlan: resolved?.runtimePlan ??
                 resolveRuntimePlan(opts.runtime ?? {}, defaults ?? {}, this.parentRuntime(opts), this.options.modelRegistry),
-            modelScope: this.options.modelRegistry.scope,
+            modelScope: childModelScope(this.options.modelRegistry),
             behavior: {
                 tools: resolved
                     ? resolved.tools
@@ -149,7 +150,7 @@ export class PiHarnessAdapter {
             sessionFile: opts.sessionId,
             message: opts.message,
             parent: this.options.parent,
-            modelScope: this.options.modelRegistry.scope,
+            modelScope: childModelScope(this.options.modelRegistry),
             behavior: { autoExit: opts.autoExit },
         });
         return this.track(child);

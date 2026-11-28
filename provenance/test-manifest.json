@@ -1162,6 +1162,7 @@
 		"test/fork/worktree-project-packages.test.ts",
 		"test/fork/worktree-seed-launch.test.ts",
 		"test/fork/resume-system-prompt.test.ts",
+		"test/fork/child-model-scope.test.ts",
 		"test/fork/worktree-cleanup-nonblocking.test.ts",
 		"test/fork/worktree-cleanup-review-fixes.test.ts",
 		"test/fork/pane-min-split-cols.test.ts",

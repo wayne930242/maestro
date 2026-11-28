@@ -3,6 +3,8 @@ import {
 	formatInheritedModelScope,
 	MODEL_SCOPE_ENV,
 	modelScopeOf,
+	parseExactModelRef,
+	type ModelRegistryAdapter,
 } from "../../core/routing.ts";
 import {
 	childDelegationDepth,
@@ -20,6 +22,18 @@ export const DEFAULT_CHILD_ENTRY_PATH = fileURLToPath(
 		import.meta.url,
 	),
 );
+
+/** Pi snapshots the session scope at startup; its registry and auth can change
+ * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
+export function childModelScope(
+	registry: ModelRegistryAdapter,
+): readonly string[] | undefined {
+	return registry.scope?.filter((ref) => {
+		const exact = parseExactModelRef(ref);
+		const model = exact && registry.find(exact.provider, exact.modelId);
+		return model && registry.hasConfiguredAuth(model);
+	});
+}
 
 /**
  * `--models <refs>` for a scoped parent, or nothing when unscoped. Pi reads

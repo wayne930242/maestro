@@ -20,6 +20,7 @@ import {
 	observeActivity,
 	observePaneInspection,
 } from "../../core/lifecycle.ts";
+import { childModelScope } from "./launch-command.ts";
 import type { PaneConfig } from "../../core/config/pane-config.ts";
 import {
 	isThinkingLevel,
@@ -243,7 +244,7 @@ export class PiHarnessAdapter implements HarnessAdapter {
 					this.parentRuntime(opts),
 					this.options.modelRegistry,
 				),
-			modelScope: this.options.modelRegistry.scope,
+			modelScope: childModelScope(this.options.modelRegistry),
 			behavior: {
 				tools: resolved
 					? resolved.tools
@@ -288,7 +289,7 @@ export class PiHarnessAdapter implements HarnessAdapter {
 			sessionFile: opts.sessionId,
 			message: opts.message,
 			parent: this.options.parent,
-			modelScope: this.options.modelRegistry.scope,
+			modelScope: childModelScope(this.options.modelRegistry),
 			behavior: { autoExit: opts.autoExit },
 		});
 		return this.track(child);

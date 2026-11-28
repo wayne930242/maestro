@@ -1,8 +1,12 @@
+import { type ModelRegistryAdapter } from "../../core/routing.ts";
 /**
  * The protocol-only child entry beside this module: `entry.js` when emitted,
  * `entry.ts` when run from source. A terminal host passes its own wrapper.
  */
 export declare const DEFAULT_CHILD_ENTRY_PATH: string;
+/** Pi snapshots the session scope at startup; its registry and auth can change
+ * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
+export declare function childModelScope(registry: ModelRegistryAdapter): readonly string[] | undefined;
 /**
  * `--models <refs>` for a scoped parent, or nothing when unscoped. Pi reads
  * these as patterns, so this is only a hint for the child's own model

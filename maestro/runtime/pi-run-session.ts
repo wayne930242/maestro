@@ -60,6 +60,7 @@ import {
 	resolveRuntimePlans,
 	type ResolvedRuntimePlan,
 } from "../core/routing.ts";
+import { childModelScope } from "../adapters/pi/launch-command.ts";
 import { loadPaneConfig } from "../core/config/pane-config.ts";
 import { DelegatedMarkers, type DelegatedMarker } from "./delegated-marker.ts";
 import {
@@ -997,7 +998,7 @@ export function createDefaultRunSession(
 					handoff: { leafId: input.leafId },
 					parent: { ...snapshot.parent },
 					runtimePlan: input.runtimePlan,
-					modelScope: snapshot.modelRegistry.scope,
+					modelScope: childModelScope(snapshot.modelRegistry),
 					behavior: {
 						deniedTools: [],
 						autoExit: false,
