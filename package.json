@@ -1,5 +1,5 @@
 {
-	"name": "@wayne930242/maestro",
+	"name": "@weihung1017/maestro",
 	"version": "0.2.0",
 	"description": "Harness-neutral subagent engine extracted from pi-herdr-agents: the generic run owner, Pi adapters/runtime with explicit host ports, and the Pi tool surface behind createPiExtension.",
 	"license": "MIT",

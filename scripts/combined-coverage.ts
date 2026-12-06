@@ -49,7 +49,7 @@ interface Pair {
 }
 
 const HOST = "host:";
-const PACKAGE_PREFIX = "node_modules/@wayne930242/maestro/";
+const PACKAGE_PREFIX = "node_modules/@weihung1017/maestro/";
 
 /**
  * Retained host files that now hold an original file's lines that did not

@@ -280,7 +280,7 @@ for (const statement of [
 
 test("boundary gate permits legitimate template loads and module utilities", () => {
 	checkBoundaryText(
-		'import(`node:fs`); const require = createRequire(import.meta.url); require("node:path"); import.meta.resolve("@wayne930242/maestro");',
+		'import(`node:fs`); const require = createRequire(import.meta.url); require("node:path"); import.meta.resolve("@weihung1017/maestro");',
 		"fixture.ts",
 	);
 });

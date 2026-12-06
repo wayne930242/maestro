@@ -10,7 +10,7 @@ import { readManifest } from "./check-copy-fidelity.ts";
  * Local H2 helper (plan §3, "Retained modules replace relative moving imports
  * with the mapped package subpaths"). In a pi-herdr-agents checkout, rewrite
  * every static import, re-export, import type and literal dynamic import that
- * resolves to a moved module into its `@wayne930242/maestro/<subpath>` export. The
+ * resolves to a moved module into its `@weihung1017/maestro/<subpath>` export. The
  * local copies of moved modules are left untouched (H2 proves nothing loads
  * them before the reviewed switch deletes them). Fails on a moved target
  * without an export, and on a query-suffixed import of a moved module, which a
@@ -41,16 +41,16 @@ export function redirectHostImports(
 		if (name !== "." && target.import)
 			exportOf.set(
 				target.import.replace(/^\.\/dist\//, "").replace(/\.js$/, ".ts"),
-				`@wayne930242/maestro/${name.slice(2)}`,
+				`@weihung1017/maestro/${name.slice(2)}`,
 			);
 	// The testing facade owns the two fakes.
 	exportOf.set(
 		"maestro/adapters/fake/fake-harness-adapter.ts",
-		"@wayne930242/maestro/testing",
+		"@weihung1017/maestro/testing",
 	);
 	exportOf.set(
 		"maestro/surfaces/fake/fake-surface-provider.ts",
-		"@wayne930242/maestro/testing",
+		"@weihung1017/maestro/testing",
 	);
 	const moving = new Map<string, string>();
 	for (const entry of manifest.entries)

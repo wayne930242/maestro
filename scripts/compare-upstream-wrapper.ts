@@ -47,7 +47,7 @@ function linkModules(tree: string): void {
 	const modules = join(tree, "node_modules");
 	mkdirSync(modules);
 	for (const entry of readdirSync(join(upstream, "node_modules")))
-		if (entry !== "@wayne930242")
+		if (entry !== "@weihung1017")
 			symlinkSync(
 				join(upstream, "node_modules", entry),
 				join(modules, entry),
@@ -68,7 +68,7 @@ function extract(name: string): string {
 
 const pristine = extract("A pristine");
 const wrapped = extract("B package factory");
-const installed = join(wrapped, "node_modules/@wayne930242/maestro");
+const installed = join(wrapped, "node_modules/@weihung1017/maestro");
 mkdirSync(installed, { recursive: true });
 execFileSync("tar", [
 	"-xzf",
@@ -82,7 +82,7 @@ const entry = join(wrapped, "pi-extension/subagents/index.ts");
 const original = readFileSync(entry, "utf8");
 const rewritten = original.replaceAll(
 	'from "./extension.ts"',
-	'from "@wayne930242/maestro/pi/subagents/extension"',
+	'from "@weihung1017/maestro/pi/subagents/extension"',
 );
 assert.equal(original.split('from "./extension.ts"').length - 1, 2);
 writeFileSync(entry, rewritten);
