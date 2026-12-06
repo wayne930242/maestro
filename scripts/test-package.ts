@@ -117,7 +117,7 @@ function piConsumer(
 	assert(!existsSync(join(consumer, "node_modules/@sinclair")));
 	const installedEntry = join(
 		consumer,
-		"node_modules/@nubl/maestro/dist/maestro/adapters/pi/child/entry.js",
+		"node_modules/@wayne930242/maestro/dist/maestro/adapters/pi/child/entry.js",
 	);
 	writeFileSync(join(consumer, "pi-exports.json"), JSON.stringify(piExports));
 	cpSync(
@@ -140,33 +140,33 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import piExports from "./pi-exports.json" with { type: "json" };
 assert(!process.execArgv.some(arg => /loader|strip-types|import/.test(arg)));
 for (const name of piExports) {
- const specifier = "@nubl/maestro/" + name.slice(2);
- assert(import.meta.resolve(specifier).includes("node_modules/@nubl/maestro/dist/"));
+ const specifier = "@wayne930242/maestro/" + name.slice(2);
+ assert(import.meta.resolve(specifier).includes("node_modules/@wayne930242/maestro/dist/"));
  await import(specifier);
 }
-const { DEFAULT_CHILD_ENTRY_PATH } = await import("@nubl/maestro/adapters/pi/launch-command");
+const { DEFAULT_CHILD_ENTRY_PATH } = await import("@wayne930242/maestro/adapters/pi/launch-command");
 const entry = DEFAULT_CHILD_ENTRY_PATH;
 assert.equal(entry, ${JSON.stringify(installedEntry)});
 assert(existsSync(entry) && entry.includes(" "));
 // ./pi/child: the launch entry's default child extension plus the named factory.
-const child = await import("@nubl/maestro/pi/child");
+const child = await import("@wayne930242/maestro/pi/child");
 assert.equal(typeof child.default, "function");
 assert.equal(child.default, (await import(pathToFileURL(entry).href)).default);
-assert.equal(child.createChildExtension, (await import("@nubl/maestro/adapters/pi/child/protocol")).createChildExtension);
+assert.equal(child.createChildExtension, (await import("@wayne930242/maestro/adapters/pi/child/protocol")).createChildExtension);
 assert.equal(typeof child.createChildExtension(() => undefined), "function");
 // ./pi/extension and ./pi/subagents/index delegate to the one factory.
-const { createPiExtension } = await import("@nubl/maestro/pi");
-const callable = await import("@nubl/maestro/pi/extension");
+const { createPiExtension } = await import("@wayne930242/maestro/pi");
+const callable = await import("@wayne930242/maestro/pi/extension");
 assert.equal(callable.default, createPiExtension);
 assert.equal(callable.createPiExtension, createPiExtension);
-const compat = await import("@nubl/maestro/pi/subagents/index");
-const helpers = await import("@nubl/maestro/pi/subagents/extension");
+const compat = await import("@wayne930242/maestro/pi/subagents/index");
+const helpers = await import("@wayne930242/maestro/pi/subagents/extension");
 assert.equal(compat.default, createPiExtension);
 assert.deepEqual(Object.keys(compat).sort(), ["cleanupSubagentsForShutdown", "createPiExtension", "default", "hasWorkingSubagents", "selectCompletionApi", "shouldAdvanceToFallback", "shouldDeliverSubagentCompletion", "shouldPreserveSubagentsOnShutdown"]);
 for (const name of Object.keys(compat)) if (name !== "default") assert.equal(compat[name], helpers[name], name);
 assert.equal("__test__" in compat, false);
-const { createDefaultRunSession } = await import("@nubl/maestro/runtime");
-const { FakeSurfaceProvider } = await import("@nubl/maestro/testing");
+const { createDefaultRunSession } = await import("@wayne930242/maestro/runtime");
+const { FakeSurfaceProvider } = await import("@wayne930242/maestro/testing");
 const dir = join(process.cwd(), "run dir");
 mkdirSync(join(dir, "sessions"), { recursive: true });
 const parent = join(dir, "parent.jsonl");
@@ -262,10 +262,10 @@ await session.shutdown("quit");
 		typeExports
 			.map(
 				(name, index) =>
-					`import * as pi${index} from ${JSON.stringify("@nubl/maestro/" + name.slice(2))};\nvoid pi${index};`,
+					`import * as pi${index} from ${JSON.stringify("@wayne930242/maestro/" + name.slice(2))};\nvoid pi${index};`,
 			)
 			.join("\n") +
-			'\nimport type { HostSurfaceBinding } from "@nubl/maestro/runtime/host-surface-binding";\nimport { FakeSurfaceProvider } from "@nubl/maestro/testing";\nconst binding: HostSurfaceBinding = { resolve: () => ({ backend: "legacy" }), createProvider: () => new FakeSurfaceProvider(), createLaunchProvider: () => new FakeSurfaceProvider() };\nvoid binding;\n',
+			'\nimport type { HostSurfaceBinding } from "@wayne930242/maestro/runtime/host-surface-binding";\nimport { FakeSurfaceProvider } from "@wayne930242/maestro/testing";\nconst binding: HostSurfaceBinding = { resolve: () => ({ backend: "legacy" }), createProvider: () => new FakeSurfaceProvider(), createLaunchProvider: () => new FakeSurfaceProvider() };\nvoid binding;\n',
 	);
 	writeFileSync(
 		join(consumer, "tsconfig.json"),
@@ -376,14 +376,14 @@ function parseJson(text: string, what: string) {
 }
 
 /**
- * M4: the installed createPiExtension (`@nubl/maestro/pi`) registers what the
+ * M4: the installed createPiExtension (`@wayne930242/maestro/pi`) registers what the
  * source factory does, per load, in parent and child/deny-tool scopes; equals
  * H1's pinned host contract plus the fork's recorded tool-schema deltas
  * (provenance/fork-h1-contract-deltas.json); resolves the shipped config example; and, with the
  * installed child entry, reproduces the frozen public tool-schema fixture.
  */
 function piFactory(consumer: string, installedEntry: string): void {
-	const installed = join(consumer, "node_modules/@nubl/maestro");
+	const installed = join(consumer, "node_modules/@wayne930242/maestro");
 	assert.equal(
 		readFileSync(join(installed, "dist/config.json.example"), "utf8"),
 		readFileSync(join(root, "config.json.example"), "utf8"),
@@ -477,7 +477,7 @@ function piFactory(consumer: string, installedEntry: string): void {
 	writeFileSync(
 		join(consumer, "installed-factory.mjs"),
 		`
-import { createPiExtension } from "@nubl/maestro/pi";
+import { createPiExtension } from "@wayne930242/maestro/pi";
 const refuse = () => { throw new Error("schema capture: no terminal provider"); };
 const provider = () => new Proxy({ name: "schema-capture", isAvailable: () => false, setupHint: () => "none" }, { get: (target, key) => key in target ? target[key] : key === "nativeExecution" || key === "then" ? undefined : refuse });
 const noop = () => {};
@@ -542,7 +542,7 @@ try {
 		"--no-fund",
 		join(fixture, tarballs[0]),
 	]);
-	const installed = join(fixture, "node_modules/@nubl/maestro");
+	const installed = join(fixture, "node_modules/@wayne930242/maestro");
 	assert(!existsSync(join(fixture, "node_modules/@earendil-works")));
 	assert(!existsSync(join(fixture, "node_modules/@sinclair")));
 	assert.equal(
@@ -618,9 +618,9 @@ try {
 		`
 import assert from "node:assert/strict";
 import piExports from "./pi-exports.json" with { type: "json" };
-import * as root from "@nubl/maestro";
-import * as engine from "@nubl/maestro/engine";
-import pkg from "@nubl/maestro/package.json" with { type: "json" };
+import * as root from "@wayne930242/maestro";
+import * as engine from "@wayne930242/maestro/engine";
+import pkg from "@wayne930242/maestro/package.json" with { type: "json" };
 assert.deepEqual(Object.keys(root).sort(), Object.keys(engine).sort());
 assert.equal(root.createRunSession, engine.createRunSession);
 assert.equal("version" in root, false);
@@ -630,8 +630,8 @@ assert(!Object.keys(pkg.exports).some(name => name.includes("*")));
 assert.equal(pkg.pi, undefined);
 assert.equal(pkg.dependencies, undefined);
 for (const name of Object.keys(pkg.exports)) {
- const specifier = name === "." ? "@nubl/maestro" : "@nubl/maestro/" + name.slice(2);
- assert(import.meta.resolve(specifier).includes("node_modules/@nubl/maestro/"));
+ const specifier = name === "." ? "@wayne930242/maestro" : "@wayne930242/maestro/" + name.slice(2);
+ assert(import.meta.resolve(specifier).includes("node_modules/@wayne930242/maestro/"));
  if (piExports.includes(name)) {
   // Pi entries require the optional host peers; the engine-only install has none.
   await assert.rejects(import(specifier), (error) => error.code === "ERR_MODULE_NOT_FOUND" && /@earendil-works[/]pi-|@sinclair[/]typebox/.test(error.message));
@@ -640,8 +640,8 @@ for (const name of Object.keys(pkg.exports)) {
  await import(specifier, name === "./package.json" ? { with: { type: "json" } } : undefined);
 }
 assert(!process.execArgv.some(arg => /loader|strip-types|import/.test(arg)));
-const { createRunSession, defaultRetainSurface } = await import("@nubl/maestro/engine");
-const { FakeHarnessAdapter, FakeSurfaceProvider, registerHarnessAdapterConformance, registerSurfaceProviderConformance } = await import("@nubl/maestro/testing");
+const { createRunSession, defaultRetainSurface } = await import("@wayne930242/maestro/engine");
+const { FakeHarnessAdapter, FakeSurfaceProvider, registerHarnessAdapterConformance, registerSurfaceProviderConformance } = await import("@wayne930242/maestro/testing");
 assert.equal(typeof defaultRetainSurface, "function");
 assert.equal(typeof registerHarnessAdapterConformance, "function");
 assert.equal(typeof registerSurfaceProviderConformance, "function");
@@ -674,13 +674,13 @@ assert.equal((await completion).outcome, "completed");
 		.filter((name) => name !== "./package.json" && !typeExports.includes(name))
 		.map(
 			(name, index) =>
-				`import * as entry${index} from ${JSON.stringify(name === "." ? "@nubl/maestro" : "@nubl/maestro/" + name.slice(2))};\nvoid entry${index};`,
+				`import * as entry${index} from ${JSON.stringify(name === "." ? "@wayne930242/maestro" : "@wayne930242/maestro/" + name.slice(2))};\nvoid entry${index};`,
 		)
 		.join("\n");
 	writeFileSync(
 		join(fixture, "consumer.ts"),
 		imports +
-			'\nimport { createRunSession, type RunSession, type RunResult } from "@nubl/maestro/engine";\nimport { FakeHarnessAdapter } from "@nubl/maestro/testing";\nconst role = { name: "fixture", version: "1", description: "fixture", systemPrompt: "fixture", allowedTools: [] };\nconst session: RunSession = createRunSession({ adapter: new FakeHarnessAdapter(), roles: [role], cwd: "/fixture" });\nasync function consume(): Promise<RunResult> { const task = { id: "fixture", name: "fixture", prompt: "fixture", role: "fixture", cwd: "/fixture" }; return session.supervise(await session.spawn(task), task); }\nvoid consume;\n',
+			'\nimport { createRunSession, type RunSession, type RunResult } from "@wayne930242/maestro/engine";\nimport { FakeHarnessAdapter } from "@wayne930242/maestro/testing";\nconst role = { name: "fixture", version: "1", description: "fixture", systemPrompt: "fixture", allowedTools: [] };\nconst session: RunSession = createRunSession({ adapter: new FakeHarnessAdapter(), roles: [role], cwd: "/fixture" });\nasync function consume(): Promise<RunResult> { const task = { id: "fixture", name: "fixture", prompt: "fixture", role: "fixture", cwd: "/fixture" }; return session.supervise(await session.spawn(task), task); }\nvoid consume;\n',
 	);
 	writeFileSync(
 		join(fixture, "tsconfig.json"),

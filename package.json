@@ -1,6 +1,6 @@
 {
-	"name": "@nubl/maestro",
-	"version": "0.1.2",
+	"name": "@wayne930242/maestro",
+	"version": "0.2.0",
 	"description": "Harness-neutral subagent engine extracted from pi-herdr-agents: the generic run owner, Pi adapters/runtime with explicit host ports, and the Pi tool surface behind createPiExtension.",
 	"license": "MIT",
 	"type": "module",
@@ -491,9 +491,13 @@
 	"engines": {
 		"node": ">=22.19.0"
 	},
+	"homepage": "https://github.com/wayne930242/maestro#readme",
+	"bugs": {
+		"url": "https://github.com/wayne930242/maestro/issues"
+	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/nublai/maestro.git"
+		"url": "git+https://github.com/wayne930242/maestro.git"
 	},
 	"publishConfig": {
 		"access": "public"

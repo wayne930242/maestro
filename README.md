@@ -1,8 +1,8 @@
-# @nubl/maestro
+# @wayne930242/maestro
 
 Harness-neutral subagent engine: delegation, checked outcomes and a pluggable execution seam. It will serve both pi-worker and pi-herdr-agents.
 
-**Status:** `0.1.0` release candidate (M6): the generic run owner, the Pi adapters/runtime with explicit host ports, and the Pi tool surface behind `createPiExtension`, extracted from pi-herdr-agents without behavior changes. Not yet published; see [release readiness](docs/release-readiness.md).
+Wei Hung maintains this fork of [nublai/maestro](https://github.com/nublai/maestro) under the npm name `@wayne930242/maestro`.
 
 ## Development
 
@@ -11,32 +11,32 @@ Node **>=22.19.0**, pi's own floor. `npm run build` emits JavaScript,
 declarations and source maps into `dist/`; `npm run test:package` installs a
 fresh tarball and tests the emitted package without Pi peers or TypeScript loaders.
 
-The package root (`@nubl/maestro`) and `@nubl/maestro/engine` are the same
-engine entry. `@nubl/maestro/engine` exposes `createRunSession`, `defaultRetainSurface` and
+The package root (`@wayne930242/maestro`) and `@wayne930242/maestro/engine` are the same
+engine entry. `@wayne930242/maestro/engine` exposes `createRunSession`, `defaultRetainSurface` and
 existing core/run-session types without Pi peers, config discovery or provider
-initialization. `@nubl/maestro/testing` exposes the two fakes and reusable
+initialization. `@wayne930242/maestro/testing` exposes the two fakes and reusable
 conformance runners. These entries execute emitted JavaScript.
 
-`@nubl/maestro/runtime` is the Pi-aware runtime barrel (`createDefaultRunSession`
+`@wayne930242/maestro/runtime` is the Pi-aware runtime barrel (`createDefaultRunSession`
 and its option types). A terminal host composes it with an explicit
-`HostSurfaceBinding` (`@nubl/maestro/runtime/host-surface-binding`): binding
+`HostSurfaceBinding` (`@wayne930242/maestro/runtime/host-surface-binding`): binding
 resolution, the owning provider, a per-launch provider and the optional marker
 transport. Without that binding or the closed injected-infrastructure test
-composition, session creation fails. `@nubl/maestro/pi/child` exports the
+composition, session creation fails. `@wayne930242/maestro/pi/child` exports the
 protocol-only child extension (default; the same instance the emitted launch
 entry `DEFAULT_CHILD_ENTRY_PATH` loads) and `createChildExtension(renderWidget)`
 for a host's child wrapper; a host may pass that wrapper as `childEntryPath`. Entries that
 import Pi or TypeBox require the optional peers; the root, `./engine` and
 `./testing` stay Pi-free.
 
-`@nubl/maestro/pi` exports `createPiExtension(hostOptions)`, the per-load Pi
+`@wayne930242/maestro/pi` exports `createPiExtension(hostOptions)`, the per-load Pi
 factory for the public tools (`subagent`, `subagent_cancel`, `subagent_send`,
 `caller_ping` and the rest; see [the tool reference](docs/tools.md) and
 [the delegation-outcome contract](docs/delegation-outcome-contract.md)). A host
 calls it once per Pi load with its `HostSurfaceBinding`, `PiPresentationHooks`
 (widgets, message and tool renderers) and optional child entry/config asset
 paths; the package registers nothing by itself and ships no Pi auto-discovery.
-`@nubl/maestro/pi/extension` is the same factory as a callable default export,
+`@wayne930242/maestro/pi/extension` is the same factory as a callable default export,
 for a host wrapper; it is not a zero-config extension path.
 
 The finite `./core/*`, `./runtime/*`, `./adapters/pi/*` and `./pi/subagents/*`

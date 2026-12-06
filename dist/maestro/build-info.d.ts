@@ -5,7 +5,7 @@ export interface MaestroBuildInfo {
     readonly root: string;
 }
 /**
- * Walks up from this module to the `@nubl/maestro` package.json, so the answer
+ * Walks up from this module to the `@wayne930242/maestro` package.json, so the answer
  * is the same from source (`maestro/`) and from the build (`dist/maestro/`).
  * Throws when no such package.json is above it.
  */

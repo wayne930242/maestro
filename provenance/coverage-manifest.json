@@ -107,7 +107,7 @@
 		{
 			"source": "maestro/adapters/fake/fake-harness-adapter.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 98.47908745247149,
 			"split_line_map": [
@@ -132,7 +132,7 @@
 		{
 			"source": "maestro/adapters/pi/accept-groups.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -157,7 +157,7 @@
 		{
 			"source": "maestro/adapters/pi/accept-runner.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 96.17224880382776,
 			"split_line_map": [
@@ -182,7 +182,7 @@
 		{
 			"source": "maestro/adapters/pi/activity-file.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 86.5414710485133,
 			"split_line_map": [
@@ -207,7 +207,7 @@
 		{
 			"source": "maestro/adapters/pi/child/accept-check.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 96.55172413793103,
 			"split_line_map": [
@@ -232,7 +232,7 @@
 		{
 			"source": "maestro/adapters/pi/child/declared-skills.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 95.02487562189054,
 			"split_line_map": [
@@ -257,7 +257,7 @@
 		{
 			"source": "maestro/adapters/pi/child/done-nudge.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 95.91836734693878,
 			"split_line_map": [
@@ -282,7 +282,7 @@
 		{
 			"source": "maestro/adapters/pi/child/subagent-done.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 95.41984732824427,
 			"split_line_map": [
@@ -402,7 +402,7 @@
 		{
 			"source": "maestro/adapters/pi/completion.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 98.58757062146893,
 			"split_line_map": [
@@ -451,7 +451,7 @@
 		{
 			"source": "maestro/adapters/pi/launch-command.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -482,7 +482,7 @@
 		{
 			"source": "maestro/adapters/pi/launch-operations.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 97.83132530120481,
 			"split_line_map": [
@@ -531,7 +531,7 @@
 		{
 			"source": "maestro/adapters/pi/launch-resume.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -586,7 +586,7 @@
 		{
 			"source": "maestro/adapters/pi/launch.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 99.13793103448276,
 			"split_line_map": [
@@ -701,7 +701,7 @@
 		{
 			"source": "maestro/adapters/pi/model-registry.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -726,7 +726,7 @@
 		{
 			"source": "maestro/adapters/pi/pi-harness-adapter.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 94.0934065934066,
 			"split_line_map": [
@@ -883,7 +883,7 @@
 		{
 			"source": "maestro/adapters/pi/process-identity.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 98.82697947214076,
 			"split_line_map": [
@@ -968,7 +968,7 @@
 		{
 			"source": "maestro/adapters/pi/process-tree.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 90.9090909090909,
 			"split_line_map": [
@@ -993,7 +993,7 @@
 		{
 			"source": "maestro/adapters/pi/script-shell.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -1018,7 +1018,7 @@
 		{
 			"source": "maestro/adapters/pi/session.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 96.6887417218543,
 			"split_line_map": [
@@ -1049,7 +1049,7 @@
 		{
 			"source": "maestro/adapters/pi/task-model-init.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -1074,7 +1074,7 @@
 		{
 			"source": "maestro/core/accept.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 97.61904761904762,
 			"split_line_map": [
@@ -1123,7 +1123,7 @@
 		{
 			"source": "maestro/core/activity.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1148,7 +1148,7 @@
 		{
 			"source": "maestro/core/child-busy.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1173,7 +1173,7 @@
 		{
 			"source": "maestro/core/config/guidelines-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1198,7 +1198,7 @@
 		{
 			"source": "maestro/core/config/herdr-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1223,7 +1223,7 @@
 		{
 			"source": "maestro/core/config/model-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 98.46350832266326,
 			"split_line_map": [
@@ -1272,7 +1272,7 @@
 		{
 			"source": "maestro/core/config/outcome-ledger-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 87.93103448275862,
 			"split_line_map": [
@@ -1297,7 +1297,7 @@
 		{
 			"source": "maestro/core/config/pane-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 96.34146341463415,
 			"split_line_map": [
@@ -1358,7 +1358,7 @@
 		{
 			"source": "maestro/core/config/persistent-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 96.26168224299066,
 			"split_line_map": [
@@ -1383,7 +1383,7 @@
 		{
 			"source": "maestro/core/config/role-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1408,7 +1408,7 @@
 		{
 			"source": "maestro/core/config/spawning-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 91.66666666666667,
 			"split_line_map": [
@@ -1433,7 +1433,7 @@
 		{
 			"source": "maestro/core/config/supervision-config.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 95.83333333333333,
 			"split_line_map": [
@@ -1458,7 +1458,7 @@
 		{
 			"source": "maestro/core/config/task-model-init.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1483,7 +1483,7 @@
 		{
 			"source": "maestro/core/config/task-model-types.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1520,7 +1520,7 @@
 		{
 			"source": "maestro/core/config/type-guards.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1545,7 +1545,7 @@
 		{
 			"source": "maestro/core/deadline.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1570,7 +1570,7 @@
 		{
 			"source": "maestro/core/declared-skills.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1595,7 +1595,7 @@
 		{
 			"source": "maestro/core/delegation-depth.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1620,7 +1620,7 @@
 		{
 			"source": "maestro/core/git-environment.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1645,7 +1645,7 @@
 		{
 			"source": "maestro/core/host-text.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1670,7 +1670,7 @@
 		{
 			"source": "maestro/core/lifecycle.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 94.07407407407408,
 			"split_line_map": [
@@ -1731,7 +1731,7 @@
 		{
 			"source": "maestro/core/opened-primary-workspace.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 89.81481481481481,
 			"split_line_map": [
@@ -1756,7 +1756,7 @@
 		{
 			"source": "maestro/core/platform-support.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1781,7 +1781,7 @@
 		{
 			"source": "maestro/core/realpath-without-opening.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 95.55555555555556,
 			"split_line_map": [
@@ -1806,7 +1806,7 @@
 		{
 			"source": "maestro/core/roles/discovery.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 99.32885906040268,
 			"split_line_map": [
@@ -1831,7 +1831,7 @@
 		{
 			"source": "maestro/core/routing.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 99.29278642149929,
 			"split_line_map": [
@@ -1856,7 +1856,7 @@
 		{
 			"source": "maestro/core/script-launch.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1881,7 +1881,7 @@
 		{
 			"source": "maestro/core/shell.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -1906,7 +1906,7 @@
 		{
 			"source": "maestro/core/specialist-notice.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 98.46153846153847,
 			"split_line_map": [
@@ -1931,7 +1931,7 @@
 		{
 			"source": "maestro/core/status.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 95.26315789473684,
 			"split_line_map": [
@@ -1968,7 +1968,7 @@
 		{
 			"source": "maestro/core/supervision.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 99.33554817275747,
 			"split_line_map": [
@@ -1993,7 +1993,7 @@
 		{
 			"source": "maestro/core/surface-provider.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -2018,7 +2018,7 @@
 		{
 			"source": "maestro/core/undelivered-children.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -2067,7 +2067,7 @@
 		{
 			"source": "maestro/core/wake.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 94.96402877697842,
 			"split_line_map": [
@@ -2092,7 +2092,7 @@
 		{
 			"source": "maestro/core/worktree-cleanup.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 99.54233409610984,
 			"split_line_map": [
@@ -2189,7 +2189,7 @@
 		{
 			"source": "maestro/core/worktree.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "core",
 			"line": 100,
 			"split_line_map": [
@@ -2220,7 +2220,7 @@
 		{
 			"source": "maestro/runtime/accept-recheck.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 98.46153846153847,
 			"split_line_map": [
@@ -2245,7 +2245,7 @@
 		{
 			"source": "maestro/runtime/delegated-marker.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 100,
 			"split_line_map": [
@@ -2294,7 +2294,7 @@
 		{
 			"source": "maestro/runtime/index.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 100,
 			"split_line_map": [
@@ -2319,7 +2319,7 @@
 		{
 			"source": "maestro/runtime/pi-persistent-io.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 100,
 			"split_line_map": [
@@ -2344,7 +2344,7 @@
 		{
 			"source": "maestro/runtime/pi-run-session.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 96.89497716894977,
 			"split_line_map": [
@@ -2555,7 +2555,7 @@
 		{
 			"source": "maestro/runtime/run-session.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 99.46062567421791,
 			"split_line_map": [
@@ -2616,7 +2616,7 @@
 		{
 			"source": "maestro/runtime/surface-retention.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 100,
 			"split_line_map": [
@@ -2641,7 +2641,7 @@
 		{
 			"source": "maestro/runtime/task-model-init.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 97.6,
 			"split_line_map": [
@@ -2666,7 +2666,7 @@
 		{
 			"source": "maestro/runtime/worktree-operations.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "runtime",
 			"line": 96.99248120300751,
 			"split_line_map": [
@@ -2943,7 +2943,7 @@
 		{
 			"source": "maestro/surfaces/fake/fake-surface-provider.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "surfaces",
 			"line": 90.28213166144201,
 			"split_line_map": [
@@ -3122,7 +3122,7 @@
 		{
 			"source": "pi-extension/subagents/catalog.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -3183,7 +3183,7 @@
 		{
 			"source": "pi-extension/subagents/config-path.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -3214,7 +3214,7 @@
 		{
 			"source": "pi-extension/subagents/control-tools.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 62.34939759036145,
 			"split_line_map": [
@@ -3299,7 +3299,7 @@
 		{
 			"source": "pi-extension/subagents/controls.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 95.47169811320755,
 			"split_line_map": [
@@ -3342,7 +3342,7 @@
 		{
 			"source": "pi-extension/subagents/deferred-tools.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -3391,7 +3391,7 @@
 		{
 			"source": "pi-extension/subagents/delivery.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 99.42196531791907,
 			"split_line_map": [
@@ -3476,7 +3476,7 @@
 		{
 			"source": "pi-extension/subagents/index.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 92.80701754385964,
 			"split_line_map": [
@@ -3731,7 +3731,7 @@
 		{
 			"source": "pi-extension/subagents/launch-tools.ts",
 			"fate": "split",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 84.68899521531101,
 			"split_line_map": [
@@ -3828,7 +3828,7 @@
 		{
 			"source": "pi-extension/subagents/launch.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 94.5945945945946,
 			"split_line_map": [
@@ -3871,7 +3871,7 @@
 		{
 			"source": "pi-extension/subagents/model-registry.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -3896,7 +3896,7 @@
 		{
 			"source": "pi-extension/subagents/observation.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 95.63492063492063,
 			"split_line_map": [
@@ -3921,7 +3921,7 @@
 		{
 			"source": "pi-extension/subagents/persistent.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 97.30337078651685,
 			"split_line_map": [
@@ -3946,7 +3946,7 @@
 		{
 			"source": "pi-extension/subagents/presentation.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 97.10144927536231,
 			"split_line_map": [
@@ -4025,7 +4025,7 @@
 		{
 			"source": "pi-extension/subagents/state.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -4050,7 +4050,7 @@
 		{
 			"source": "pi-extension/subagents/task-models.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -4087,7 +4087,7 @@
 		{
 			"source": "pi-extension/subagents/tool-boundary.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 100,
 			"split_line_map": [
@@ -4130,7 +4130,7 @@
 		{
 			"source": "pi-extension/subagents/worktree-tools.ts",
 			"fate": "move",
-			"current_owner": "@nubl/maestro",
+			"current_owner": "@wayne930242/maestro",
 			"population": "adapters/tools",
 			"line": 86.71875,
 			"split_line_map": [

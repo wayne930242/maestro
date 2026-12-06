@@ -1,6 +1,6 @@
 /**
  * Internal-compat counterpart of the upstream terminal entry
- * (`@nubl/maestro/pi/subagents/index`): the same named helpers, and a default
+ * (`@wayne930242/maestro/pi/subagents/index`): the same named helpers, and a default
  * export that delegates to the factory. Unlike the terminal entry it creates no
  * extension instance, so it has no `__test__`, widgets or renderers; the host
  * calls `createPiExtension` with its own binding and presentation.

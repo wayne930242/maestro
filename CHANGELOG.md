@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+The maintained fork is now named `@wayne930242/maestro` (formerly
+`@nubl/maestro`). The rename does not change runtime behavior.
 
 ### A run's end names its run and its attempts
 

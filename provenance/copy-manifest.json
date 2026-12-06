@@ -16,7 +16,7 @@
 		{
 			"kind": "new",
 			"destination": "maestro/pi.ts",
-			"reason": "Pi composition facade (@nubl/maestro/pi): createPiExtension plus PiHostOptions, PiPresentationHooks, PiToolRenderers and HostSurfaceBinding types (plan §3). Re-exports copies only."
+			"reason": "Pi composition facade (@wayne930242/maestro/pi): createPiExtension plus PiHostOptions, PiPresentationHooks, PiToolRenderers and HostSurfaceBinding types (plan §3). Re-exports copies only."
 		},
 		{
 			"kind": "new",
@@ -26,17 +26,17 @@
 		{
 			"kind": "new",
 			"destination": "maestro/pi/child.ts",
-			"reason": "Child protocol facade (@nubl/maestro/pi/child, M6): the protocol-only default child extension plus the named createChildExtension factory a terminal host's child wrapper needs (plan §3). Re-exports copies only."
+			"reason": "Child protocol facade (@wayne930242/maestro/pi/child, M6): the protocol-only default child extension plus the named createChildExtension factory a terminal host's child wrapper needs (plan §3). Re-exports copies only."
 		},
 		{
 			"kind": "new",
 			"destination": "maestro/pi/extension.ts",
-			"reason": "Callable Pi composition entry (@nubl/maestro/pi/extension, M6): createPiExtension as both named and default export, with host option types (plan §3). Re-exports copies only."
+			"reason": "Callable Pi composition entry (@wayne930242/maestro/pi/extension, M6): createPiExtension as both named and default export, with host option types (plan §3). Re-exports copies only."
 		},
 		{
 			"kind": "new",
 			"destination": "maestro/pi/subagents-index.ts",
-			"reason": "Internal-compat counterpart of the upstream terminal entry (@nubl/maestro/pi/subagents/index, M6): its named helpers plus a default that delegates to createPiExtension; no instance, widgets or renderers (plan §3). Not at the upstream index.ts path, which stays upstream. Re-exports copies only."
+			"reason": "Internal-compat counterpart of the upstream terminal entry (@wayne930242/maestro/pi/subagents/index, M6): its named helpers plus a default that delegates to createPiExtension; no instance, widgets or renderers (plan §3). Not at the upstream index.ts path, which stays upstream. Re-exports copies only."
 		},
 		{
 			"kind": "copy",

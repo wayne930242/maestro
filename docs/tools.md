@@ -549,7 +549,7 @@ the old load's shutdown and the new load nothing answers. The probe reads
 memory only: it starts no I/O and changes no state, and no existing behaviour
 needs a listener.
 The `pi-herdr-agents:runs:v1` wire contract is the versioned seam.
-The types, `TRACKED_RUNS_CHANNEL` and `readTrackedRuns(pi.events)` exported by `@nubl/maestro/core/tracked-runs` are internal-compat, like the other `./core/*` exports.
+The types, `TRACKED_RUNS_CHANNEL` and `readTrackedRuns(pi.events)` exported by `@wayne930242/maestro/core/tracked-runs` are internal-compat, like the other `./core/*` exports.
 For [children that launch children](#children-that-launch-children), the guard reads the same projection and defers an otherwise eligible, non-error auto-exit while an ordinary run's outcome is pending.
 The snapshot itself is not an exit decision.
 

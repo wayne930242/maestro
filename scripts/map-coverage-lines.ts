@@ -121,7 +121,7 @@ if (
 		if (
 			step === "owned"
 				? !owned.has(original.source)
-				: original.current_owner === "@nubl/maestro"
+				: original.current_owner === "@wayne930242/maestro"
 		)
 			continue;
 		const destination =
@@ -149,7 +149,7 @@ if (
 			(sum, range) => sum + range.source_end - range.source_start + 1,
 			0,
 		);
-		original.current_owner = "@nubl/maestro";
+		original.current_owner = "@wayne930242/maestro";
 		original.split_line_map = ranges;
 		original.mapping_status =
 			step === "owned"

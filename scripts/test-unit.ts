@@ -331,7 +331,7 @@ try {
 				: undefined;
 		return {
 			...event,
-			owner: counterpart ? "@nubl/maestro" : "pi-herdr-agents",
+			owner: counterpart ? "@wayne930242/maestro" : "pi-herdr-agents",
 			destination: counterpart?.file ?? event.file,
 			migration_status: counterpart ? "verified" : "retained",
 			counterpart: counterpart
@@ -404,7 +404,7 @@ try {
 			return lines;
 		};
 		const owned = baselineCoverage.original_files.filter(
-			(f) => f.current_owner === "@nubl/maestro",
+			(f) => f.current_owner === "@wayne930242/maestro",
 		);
 		const failures: string[] = [];
 		for (const entry of platform.coverage_floors)
