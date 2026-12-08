@@ -217,8 +217,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch.",
-				"blob": "a49bee6b9052897eefeeec2d4cf0a22ebf3c977c"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition.",
+				"blob": "7240ee478516c5aeef2a3f74e67ff79a191d4bc9"
 			}
 		},
 		{
@@ -500,8 +500,8 @@
 			"blob": "d3662f93bca1af1abd7bd0b68505eec138460f2f",
 			"archive": "provenance/upstream/maestro/core/roles/discovery.ts",
 			"owned_change": {
-				"reason": "Parse isolated role declarations and reject contradictory skills.",
-				"blob": "71549e291b6ae3d9d36afc7da172522fdb6c04f1"
+				"reason": "Parse isolated role declarations and reject contradictory skills or fork mode.",
+				"blob": "3b707202856e5d6c027fecf532e8b485a390261b"
 			}
 		},
 		{

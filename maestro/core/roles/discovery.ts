@@ -193,18 +193,19 @@ function validateCapabilityDeclarations(
 			if (value !== "true" && value !== "false") {
 				return `${field} must be true or false.`;
 			}
-			if (
-				field === "isolated" &&
-				value === "true" &&
-				frontmatter
-					.split("\n")
-					.some(
-						(line) =>
-							isCapabilityDeclaration(line, "skills") ||
-							isCapabilityDeclaration(line, "skill"),
-					)
-			) {
-				return "An isolated role cannot declare skills.";
+			if (field === "isolated" && value === "true") {
+				if (getFrontmatterValue(frontmatter, "session-mode") === "fork")
+					return "An isolated role cannot declare session-mode: fork.";
+				if (
+					frontmatter
+						.split("\n")
+						.some(
+							(line) =>
+								isCapabilityDeclaration(line, "skills") ||
+								isCapabilityDeclaration(line, "skill"),
+						)
+				)
+					return "An isolated role cannot declare skills.";
 			}
 			continue;
 		}

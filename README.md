@@ -65,8 +65,10 @@ See [the extraction plan](docs/plan/extraction.md) and
 Set `isolated: true` in a role's frontmatter to start it without Pi's discovered or configured skills and without the context file from Pi's agent directory (normally `~/.pi/agent/AGENTS.md` or `CLAUDE.md`).
 Pi still loads project instructions from the child's working directory and its ancestors, and the role keeps its usual tools, extensions, model and thinking level.
 Omit `skills:` (and its `skill:` alias) from an isolated role; passing `skills` at launch is also an error.
+An isolated role cannot use `session-mode: fork` or launch with `fork: true`: a fork copies the parent's conversation, including its system messages.
+Use `lineage-only` to record the parent session without copying its messages.
 Resuming the session keeps its original isolation setting even if the role definition changes.
-This changes prompt inputs, not filesystem permissions or conversation history.
+Isolation does not restrict filesystem access.
 
 ## Pane configuration
 

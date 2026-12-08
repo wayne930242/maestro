@@ -1,6 +1,6 @@
 import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
@@ -11,6 +11,10 @@ import {
 	SessionManager,
 	SettingsManager,
 } from "@earendil-works/pi-coding-agent";
+import {
+	launchPiSubagent,
+	type FreshPiLaunchRequest,
+} from "../../maestro/adapters/pi/launch.ts";
 import { discoverAgentCatalog } from "../../maestro/core/roles/discovery.ts";
 import { usingFixture } from "./pi-harness-adapter-fixture.ts";
 
@@ -40,6 +44,75 @@ test("reject invalid isolation and conflicting skill declarations", () =>
 			assert.match(result.diagnostics[0].message, /isolated/);
 		}
 	}));
+
+test("isolated role definition rejects fork but allows lineage-only", () =>
+	usingFixture(async (f) => {
+		const rejected = catalog(f.root, "isolated: true\nsession-mode: fork");
+		assert.equal(rejected.agents.length, 0);
+		assert.match(rejected.diagnostics[0].message, /isolated.*fork/i);
+		const { role } = catalog(
+			f.root,
+			"isolated: true\nsession-mode: lineage-only",
+		).agents[0];
+		const child = await f.adapter.spawn({ ...f.options, role });
+		try {
+			const lines = readFileSync(child.sessionId, "utf8").trim().split("\n");
+			assert.equal(lines.length, 1);
+			assert.equal(
+				JSON.parse(lines[0]).parentSession,
+				join(f.root, "parent", "parent.jsonl"),
+			);
+		} finally {
+			await f.adapter.kill(child);
+		}
+	}));
+
+for (const [label, sessionMode, fork, handoff] of [
+	["a fork default", "fork", undefined, undefined],
+	["a fork override", "standalone", true, undefined],
+	["a worktree handoff", "standalone", undefined, { leafId: "leaf" }],
+] as const) {
+	test(`isolated launch rejects ${label} before acquiring a surface`, () =>
+		usingFixture(async (f) => {
+			const sessionDir = join(f.root, "parent");
+			const request: FreshPiLaunchRequest = {
+				kind: "fresh",
+				name: "probe",
+				task: "Probe",
+				agent: "probe",
+				fork,
+				handoff,
+				worktree: handoff && { branch: "handoff" },
+				parent: {
+					cwd: f.root,
+					sessionFile: join(sessionDir, "parent.jsonl"),
+					sessionId: "parent",
+					sessionDir,
+					agentDir: join(f.root, "agent"),
+				},
+				runtimePlan: {
+					model: "fake/test",
+					provider: "fake",
+					modelId: "test",
+					thinking: "off",
+					modelSource: "request",
+					thinkingSource: "request",
+				},
+				behavior: {
+					sessionMode,
+					isolated: true,
+					deniedTools: [],
+					interactive: false,
+					autoExit: true,
+				},
+			};
+			await assert.rejects(
+				launchPiSubagent(request, f.operations),
+				/isolated.*fork/i,
+			);
+			assert.equal(f.surface.listSurfaces().length, 0);
+		}));
+}
 
 for (const isolated of [true, false]) {
 	test(`fresh and resumed Pi resources for isolated=${isolated}`, () =>
@@ -81,10 +154,16 @@ test("a caller cannot inject skills into an isolated role", () =>
 		);
 	}));
 
-test("isolated child's first model request keeps project context but no global instructions or skill list", () =>
+test("isolated child under agentDir excludes global instructions and extension-discovered skills from its first model request", (t) =>
 	usingFixture(async (f) => {
-		const cwd = join(f.root, "project");
 		const agentDir = join(f.root, "agent");
+		const cwd = join(agentDir, "project");
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		t.after(() => {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+		});
 		const skillDir = join(agentDir, "skills", "listed");
 		mkdirSync(skillDir, { recursive: true });
 		mkdirSync(cwd);
@@ -110,6 +189,11 @@ test("isolated child's first model request keeps project context but no global i
 			settingsManager,
 			noSkills: command.includes(" --no-skills "),
 			noContextFiles: command.includes(" --no-context-files "),
+			extensionFactories: [
+				(pi) => {
+					pi.on("resources_discover", () => ({ skillPaths: [skillDir] }));
+				},
+			],
 			additionalExtensionPaths: Array.from(
 				command.matchAll(/ -e '([^']+)'/g),
 				(m) => m[1],
@@ -142,6 +226,12 @@ test("isolated child's first model request keeps project context but no global i
 			settingsManager,
 		});
 		try {
+			assert.deepEqual(loader.getSkills().skills, []);
+			await session.bindExtensions({});
+			assert.ok(
+				loader.getSkills().skills.some((skill) => skill.name === "listed"),
+				"the extension supplied an otherwise disabled skill",
+			);
 			await session.prompt("Probe");
 		} finally {
 			session.dispose();

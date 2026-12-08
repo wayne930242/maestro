@@ -45,7 +45,11 @@ export async function launchPiSubagent(request, operations) {
             throw new Error("An isolated role cannot launch with declared skills.");
         parseDeclaredSkills(request.behavior.skills);
     }
-    return launchFreshPiSubagent(request, operations);
+    const resolved = resolveLaunchRequest(request);
+    if (request.behavior.isolated &&
+        (resolved.sessionMode === "fork" || request.handoff))
+        throw new Error("An isolated role cannot fork the parent conversation; use standalone or lineage-only.");
+    return launchFreshPiSubagent(resolved, operations);
 }
 export async function launchPiWorktreeHandoff(request, operations) {
     if (!request.worktree || !request.handoff) {
@@ -71,8 +75,8 @@ export async function launchPiWorktreeHandoff(request, operations) {
     }
     return { running };
 }
-async function launchFreshPiSubagent(request, operations) {
-    const resolved = resolveLaunchRequest(request);
+async function launchFreshPiSubagent(resolved, operations) {
+    const { request } = resolved;
     if (operations.nativeExecution)
         return launchNativePiSubagent(resolved, operations);
     let surface;
