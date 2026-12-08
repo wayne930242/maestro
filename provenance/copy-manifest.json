@@ -70,8 +70,8 @@
 			"archive": "provenance/upstream/docs/tools.md",
 			"classification": "split",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap.",
-				"blob": "35403b9f2986c7236d276acfa819097a5cbd5cca"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a).",
+				"blob": "e590752b050a04e32f0c82ffcddd859fbdb9ba9a"
 			}
 		},
 		{
@@ -177,7 +177,11 @@
 			"source": "maestro/adapters/pi/launch-command.ts",
 			"destination": "maestro/adapters/pi/launch-command.ts",
 			"blob": "7193bcd9b5b937661dd9d608d1d3d77c6b2b0d51",
-			"archive": "provenance/upstream/maestro/adapters/pi/launch-command.ts"
+			"archive": "provenance/upstream/maestro/adapters/pi/launch-command.ts",
+			"owned_change": {
+				"reason": "Filter stale model references from the child scope (a588d22).",
+				"blob": "edea6e968518e7ad94e30c11dc78ecc0d7255129"
+			}
 		},
 		{
 			"kind": "copy",
@@ -197,8 +201,8 @@
 			"blob": "f282c8e8552990f1abaae8b8364f3a5ea491d0a2",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch-resume.ts",
 			"owned_change": {
-				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a)",
-				"blob": "5f0e70573d0630debb77597ecc0c72008491dace"
+				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e).",
+				"blob": "94e1296ccd44b2420e8448555739e4bbe7f937a1"
 			}
 		},
 		{
@@ -231,8 +235,8 @@
 			"blob": "b329ef6e037d3f9874d1999a616b451fbb210633",
 			"archive": "provenance/upstream/maestro/adapters/pi/pi-harness-adapter.ts",
 			"owned_change": {
-				"reason": "#149: a non-zero exit with no errorMessage and no session messages reads the terminal tail into exitOutput, the read bounded by EXIT_OUTPUT_READ_TIMEOUT_MS. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: a live child's Herdr status reaches its lifecycle; done/idle projects waiting, blocked projects blocked, and without Herdr status Pi's ended turn projects waiting",
-				"blob": "310f63c1627bf63cf2c968071e0b558fba47a6a2"
+				"reason": "#149: a non-zero exit with no errorMessage and no session messages reads the terminal tail into exitOutput, the read bounded by EXIT_OUTPUT_READ_TIMEOUT_MS. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: a live child's Herdr status reaches its lifecycle; done/idle projects waiting, blocked projects blocked, and without Herdr status Pi's ended turn projects waiting | Filter stale model references from the child scope (a588d22).",
+				"blob": "2cbd9ac5301bbed213888a7a2360361d467068b0"
 			}
 		},
 		{
@@ -655,8 +659,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking",
-				"blob": "6fb5f554de3eb44583c25dfc988e45e26d3b232c"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22).",
+				"blob": "288fa8c55d81f4fc388624837901b5405c58f88c"
 			}
 		},
 		{
