@@ -62,6 +62,8 @@ function canonicalPolicyJson(policy) {
         canonical.agent = policy.agent;
     if ("selfSpawn" in policy)
         canonical.selfSpawn = policy.selfSpawn;
+    if (policy.isolated)
+        canonical.isolated = true;
     if (policy.worktree)
         canonical.worktree = policy.worktree;
     return JSON.stringify(canonical);
@@ -80,6 +82,8 @@ export function writeSubagentSessionPolicy(sessionFile, policy) {
         unsigned.agent = policy.agent;
     if (policy.selfSpawn !== undefined)
         unsigned.selfSpawn = policy.selfSpawn;
+    if (policy.isolated)
+        unsigned.isolated = true;
     if (policy.worktree)
         unsigned.worktree = policy.worktree;
     const value = {
@@ -129,6 +133,7 @@ export function readSubagentSessionPolicy(sessionFile) {
             "policyHash",
             "agent",
             "selfSpawn",
+            "isolated",
             "worktree",
         ]);
     if (Object.keys(value).some((key) => !expected.has(key))) {
@@ -217,6 +222,11 @@ export function readSubagentSessionPolicy(sessionFile) {
             throw policyError(sessionFile, "the saved launch self-spawn policy is malformed");
         }
         unsigned.selfSpawn = value.selfSpawn;
+    }
+    if (value.isolated !== undefined) {
+        if (value.isolated !== true)
+            throw policyError(sessionFile, "the saved isolation policy is malformed");
+        unsigned.isolated = true;
     }
     if (worktree)
         unsigned.worktree = worktree;

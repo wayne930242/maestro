@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+Pi roles can now set `isolated: true` to skip skills and global instructions on launch and resume while keeping project instructions.
+See [Isolated Pi roles](README.md#isolated-pi-roles) for the frontmatter and launch rules.
+
 ## 0.2.0
 
 The maintained fork is now named `@weihung1017/maestro` (formerly

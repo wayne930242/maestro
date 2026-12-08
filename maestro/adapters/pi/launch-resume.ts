@@ -18,6 +18,7 @@ import {
 import {
 	buildSubagentToolAllowlist,
 	childDepthAssignment,
+	isolatedRoleArgs,
 	modelScopeArgs,
 	modelScopeAssignment,
 	safeName,
@@ -173,6 +174,7 @@ export async function launchResumedPiSubagent(
 			...(pinnedModel ? ["--model", shellQuote(pinnedModel)] : []),
 			...scopeArgs,
 			...systemPromptArgs,
+			...isolatedRoleArgs(policy.version === 2 && policy.isolated),
 			...(toolAllowlist ? ["--tools", shellQuote(toolAllowlist)] : []),
 			"-e",
 			shellQuote(request.childEntryPath ?? DEFAULT_CHILD_ENTRY_PATH),

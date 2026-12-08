@@ -7,7 +7,7 @@ import { isNonEmptyString } from "../../core/config/type-guards.js";
 import { DECLARED_SKILLS_ENV, formatDeclaredSkillsEnv, } from "../../core/declared-skills.js";
 import { shellQuote } from "../../core/shell.js";
 import { findStoredSessionModel, getNewEntries, readSubagentSessionPolicy, readSubagentSystemPrompt, } from "./session.js";
-import { buildSubagentToolAllowlist, childDepthAssignment, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
+import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
 import { AcquiredPiLaunchError, } from "./launch.js";
 import { AcquisitionUncertainError, isAcquisitionUncertainError, } from "../../core/surface-provider.js";
 function emptyDeclaredSkillsAssignment() {
@@ -111,6 +111,7 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
             ...(pinnedModel ? ["--model", shellQuote(pinnedModel)] : []),
             ...scopeArgs,
             ...systemPromptArgs,
+            ...isolatedRoleArgs(policy.version === 2 && policy.isolated),
             ...(toolAllowlist ? ["--tools", shellQuote(toolAllowlist)] : []),
             "-e",
             shellQuote(request.childEntryPath ?? DEFAULT_CHILD_ENTRY_PATH),

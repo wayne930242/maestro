@@ -91,6 +91,7 @@ export interface SubagentSessionPolicyV2 {
 	policyHash: string;
 	agent?: string | null;
 	selfSpawn?: boolean;
+	isolated?: true;
 	worktree?: PolicyWorktree;
 }
 
@@ -221,6 +222,7 @@ function canonicalPolicyJson(
 	};
 	if ("agent" in policy) canonical.agent = policy.agent;
 	if ("selfSpawn" in policy) canonical.selfSpawn = policy.selfSpawn;
+	if (policy.isolated) canonical.isolated = true;
 	if (policy.worktree) canonical.worktree = policy.worktree;
 	return JSON.stringify(canonical);
 }
@@ -236,6 +238,7 @@ export function writeSubagentSessionPolicy(
 		generationId?: string;
 		agent?: string | null;
 		selfSpawn?: boolean;
+		isolated?: boolean;
 		worktree?: PolicyWorktree;
 	},
 ): SubagentSessionPolicyV2 {
@@ -250,6 +253,7 @@ export function writeSubagentSessionPolicy(
 	};
 	if (policy.agent !== undefined) unsigned.agent = policy.agent;
 	if (policy.selfSpawn !== undefined) unsigned.selfSpawn = policy.selfSpawn;
+	if (policy.isolated) unsigned.isolated = true;
 	if (policy.worktree) unsigned.worktree = policy.worktree;
 	const value: SubagentSessionPolicyV2 = {
 		...unsigned,
@@ -313,6 +317,7 @@ export function readSubagentSessionPolicy(
 					"policyHash",
 					"agent",
 					"selfSpawn",
+					"isolated",
 					"worktree",
 				]);
 	if (Object.keys(value).some((key) => !expected.has(key))) {
@@ -442,6 +447,11 @@ export function readSubagentSessionPolicy(
 			);
 		}
 		unsigned.selfSpawn = value.selfSpawn;
+	}
+	if (value.isolated !== undefined) {
+		if (value.isolated !== true)
+			throw policyError(sessionFile, "the saved isolation policy is malformed");
+		unsigned.isolated = true;
 	}
 	if (worktree) unsigned.worktree = worktree;
 	if (

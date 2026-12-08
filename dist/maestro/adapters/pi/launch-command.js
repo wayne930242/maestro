@@ -7,6 +7,20 @@ import { shellQuote } from "../../core/shell.js";
  * `entry.ts` when run from source. A terminal host passes its own wrapper.
  */
 export const DEFAULT_CHILD_ENTRY_PATH = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./child/entry.ts" : "./child/entry.js", import.meta.url));
+/** Keep isolation local to this invocation, not an inherited shell flag. */
+export function isolatedRoleArgs(isolated) {
+    if (!isolated)
+        return [];
+    const entry = new URL(import.meta.url.endsWith(".ts")
+        ? "./child/isolated-context.ts"
+        : "./child/isolated-context.js", import.meta.url);
+    return [
+        "--no-skills",
+        "--no-context-files",
+        "-e",
+        shellQuote(fileURLToPath(entry)),
+    ];
+}
 /** Pi snapshots the session scope at startup; its registry and auth can change
  * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
 export function childModelScope(registry) {

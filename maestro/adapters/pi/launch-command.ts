@@ -23,6 +23,23 @@ export const DEFAULT_CHILD_ENTRY_PATH = fileURLToPath(
 	),
 );
 
+/** Keep isolation local to this invocation, not an inherited shell flag. */
+export function isolatedRoleArgs(isolated?: boolean): string[] {
+	if (!isolated) return [];
+	const entry = new URL(
+		import.meta.url.endsWith(".ts")
+			? "./child/isolated-context.ts"
+			: "./child/isolated-context.js",
+		import.meta.url,
+	);
+	return [
+		"--no-skills",
+		"--no-context-files",
+		"-e",
+		shellQuote(fileURLToPath(entry)),
+	];
+}
+
 /** Pi snapshots the session scope at startup; its registry and auth can change
  * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
 export function childModelScope(

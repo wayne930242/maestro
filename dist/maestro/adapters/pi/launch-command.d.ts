@@ -4,6 +4,8 @@ import { type ModelRegistryAdapter } from "../../core/routing.ts";
  * `entry.ts` when run from source. A terminal host passes its own wrapper.
  */
 export declare const DEFAULT_CHILD_ENTRY_PATH: string;
+/** Keep isolation local to this invocation, not an inherited shell flag. */
+export declare function isolatedRoleArgs(isolated?: boolean): string[];
 /** Pi snapshots the session scope at startup; its registry and auth can change
  * before a launch. Preserve undefined (unscoped) versus [] (deny all). */
 export declare function childModelScope(registry: ModelRegistryAdapter): readonly string[] | undefined;

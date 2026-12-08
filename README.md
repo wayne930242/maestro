@@ -60,6 +60,14 @@ to the baseline hit rate on the same lines), not a global package threshold.
 See [the extraction plan](docs/plan/extraction.md) and
 [provenance records](provenance/README.md) for pins, coverage and later gates.
 
+## Isolated Pi roles
+
+Set `isolated: true` in a role's frontmatter to start it without Pi's discovered or configured skills and without the context file from Pi's agent directory (normally `~/.pi/agent/AGENTS.md` or `CLAUDE.md`).
+Pi still loads project instructions from the child's working directory and its ancestors, and the role keeps its usual tools, extensions, model and thinking level.
+Omit `skills:` (and its `skill:` alias) from an isolated role; passing `skills` at launch is also an error.
+Resuming the session keeps its original isolation setting even if the role definition changes.
+This changes prompt inputs, not filesystem permissions or conversation history.
+
 ## Pane configuration
 
 `panes.minSplitCols` sets the minimum number of usable columns the caller keeps after a right split. It defaults to 80 and accepts positive safe integers. If the legacy Herdr host cannot confirm that width, it uses grouped placement instead. Down splits leave the width unchanged, so they do not use this setting.

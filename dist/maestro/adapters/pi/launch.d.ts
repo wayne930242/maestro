@@ -41,6 +41,7 @@ export interface FreshPiLaunchRequest {
     behavior: {
         tools?: string;
         skills?: string;
+        isolated?: boolean;
         deniedTools: readonly string[];
         /** Lets the child launch another instance of its own role. */
         selfSpawn?: boolean;

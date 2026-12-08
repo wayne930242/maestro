@@ -19,6 +19,7 @@ function runtimeRole(definition, source, providerVersion) {
             sessionMode: definition.sessionMode,
             spawning: definition.spawning,
             selfSpawn: definition.selfSpawn,
+            ...(definition.isolated && { isolated: true }),
             autoExit: definition.autoExit,
             interactive: definition.interactive,
             persistent: definition.persistent,
@@ -70,6 +71,7 @@ function validateCapabilityDeclarations(frontmatter) {
         "spawning",
         "self-spawn",
         "persistent",
+        "isolated",
     ]) {
         const declarations = getCapabilityDeclarations(frontmatter, field);
         if (declarations.hasNoncanonical) {
@@ -83,9 +85,18 @@ function validateCapabilityDeclarations(frontmatter) {
         const value = declarations.canonical[0].slice(`${field}:`.length).trim();
         if (field === "spawning" ||
             field === "self-spawn" ||
-            field === "persistent") {
+            field === "persistent" ||
+            field === "isolated") {
             if (value !== "true" && value !== "false") {
                 return `${field} must be true or false.`;
+            }
+            if (field === "isolated" &&
+                value === "true" &&
+                frontmatter
+                    .split("\n")
+                    .some((line) => isCapabilityDeclaration(line, "skills") ||
+                    isCapabilityDeclaration(line, "skill"))) {
+                return "An isolated role cannot declare skills.";
             }
             continue;
         }
@@ -133,6 +144,9 @@ function parseAgentDefinition(content, fallbackName) {
             : systemPromptMode === "append"
                 ? "append"
                 : undefined,
+        ...(getFrontmatterValue(frontmatter, "isolated") === "true" && {
+            isolated: true,
+        }),
         skills: getFrontmatterValue(frontmatter, "skills") ??
             getFrontmatterValue(frontmatter, "skill"),
         thinking: thinking && isThinkingLevel(thinking) ? thinking : undefined,

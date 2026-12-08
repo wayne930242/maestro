@@ -116,6 +116,7 @@ export class PiHarnessAdapter {
                     : (opts.tools ?? opts.role.allowedTools).join(","),
                 cwd: roleCwd,
                 skills: (opts.behavior?.skills ?? defaults?.skills)?.join(","),
+                isolated: defaults?.isolated,
                 deniedTools: [...denied],
                 // `spawning: false` removes the spawning tools, so it always wins.
                 selfSpawn: defaults?.selfSpawn === true && defaults.spawning !== false,

@@ -43,6 +43,7 @@ import {
 import {
 	buildSubagentToolAllowlist,
 	childDepthAssignment,
+	isolatedRoleArgs,
 	modelScopeArgs,
 	modelScopeAssignment,
 	safeName,
@@ -91,6 +92,7 @@ export interface FreshPiLaunchRequest {
 	behavior: {
 		tools?: string;
 		skills?: string;
+		isolated?: boolean;
 		deniedTools: readonly string[];
 		/** Lets the child launch another instance of its own role. */
 		selfSpawn?: boolean;
@@ -254,7 +256,11 @@ export async function launchPiSubagent(
 	assertModelInScope(request.runtimePlan.model, { scope: request.modelScope });
 	modelScopeArgs(request.modelScope);
 	// Declared skill names must follow Pi's rules; a handoff carries none.
-	if (!request.handoff) parseDeclaredSkills(request.behavior.skills);
+	if (!request.handoff) {
+		if (request.behavior.isolated && request.behavior.skills !== undefined)
+			throw new Error("An isolated role cannot launch with declared skills.");
+		parseDeclaredSkills(request.behavior.skills);
+	}
 	return launchFreshPiSubagent(request, operations);
 }
 
@@ -684,6 +690,7 @@ function prepareChildSession(
 		logicalId: resolved.request.behavior.logicalId ?? resolved.id,
 		generationId: resolved.request.behavior.generationId,
 		agent: resolved.request.handoff ? null : (resolved.request.agent ?? null),
+		isolated: !resolved.request.handoff && resolved.request.behavior.isolated,
 		selfSpawn:
 			!resolved.request.handoff &&
 			Boolean(resolved.request.agent) &&
@@ -862,6 +869,7 @@ function buildPiCommand(
 		"--thinking",
 		shellQuote(request.runtimePlan.thinking),
 		...modelScopeArgs(request.modelScope),
+		...isolatedRoleArgs(artifacts.policy.isolated),
 	];
 	if (artifacts.systemPromptFile) {
 		parts.push(

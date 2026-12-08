@@ -10,6 +10,7 @@ export interface AgentDefaults {
 	model?: string;
 	tools?: string;
 	skills?: string;
+	isolated?: boolean;
 	thinking?: ThinkingLevel;
 	denyTools?: string;
 	spawning?: boolean;
@@ -88,6 +89,7 @@ function runtimeRole(
 			sessionMode: definition.sessionMode,
 			spawning: definition.spawning,
 			selfSpawn: definition.selfSpawn,
+			...(definition.isolated && { isolated: true }),
 			autoExit: definition.autoExit,
 			interactive: definition.interactive,
 			persistent: definition.persistent,
@@ -126,7 +128,8 @@ type CapabilityField =
 	| "deny-tools"
 	| "spawning"
 	| "self-spawn"
-	| "persistent";
+	| "persistent"
+	| "isolated";
 
 interface CapabilityDeclarations {
 	canonical: string[];
@@ -135,7 +138,7 @@ interface CapabilityDeclarations {
 
 function isCapabilityDeclaration(
 	line: string,
-	field: CapabilityField,
+	field: CapabilityField | "skills" | "skill",
 ): boolean {
 	const trimmed = line.trimStart();
 	const colon = trimmed.indexOf(":");
@@ -169,6 +172,7 @@ function validateCapabilityDeclarations(
 		"spawning",
 		"self-spawn",
 		"persistent",
+		"isolated",
 	] as const) {
 		const declarations = getCapabilityDeclarations(frontmatter, field);
 		if (declarations.hasNoncanonical) {
@@ -183,10 +187,24 @@ function validateCapabilityDeclarations(
 		if (
 			field === "spawning" ||
 			field === "self-spawn" ||
-			field === "persistent"
+			field === "persistent" ||
+			field === "isolated"
 		) {
 			if (value !== "true" && value !== "false") {
 				return `${field} must be true or false.`;
+			}
+			if (
+				field === "isolated" &&
+				value === "true" &&
+				frontmatter
+					.split("\n")
+					.some(
+						(line) =>
+							isCapabilityDeclaration(line, "skills") ||
+							isCapabilityDeclaration(line, "skill"),
+					)
+			) {
+				return "An isolated role cannot declare skills.";
 			}
 			continue;
 		}
@@ -248,6 +266,9 @@ function parseAgentDefinition(
 				: systemPromptMode === "append"
 					? "append"
 					: undefined,
+		...(getFrontmatterValue(frontmatter, "isolated") === "true" && {
+			isolated: true,
+		}),
 		skills:
 			getFrontmatterValue(frontmatter, "skills") ??
 			getFrontmatterValue(frontmatter, "skill"),

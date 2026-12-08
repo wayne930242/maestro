@@ -95,6 +95,8 @@ export interface Role {
         sessionMode?: "standalone" | "lineage-only" | "fork";
         spawning?: boolean;
         selfSpawn?: boolean;
+        /** Skip Pi skills and global context files; retain project context. */
+        isolated?: boolean;
         autoExit?: boolean;
         interactive?: boolean;
         persistent?: boolean;

@@ -50,6 +50,7 @@ export interface SubagentSessionPolicyV2 {
     policyHash: string;
     agent?: string | null;
     selfSpawn?: boolean;
+    isolated?: true;
     worktree?: PolicyWorktree;
 }
 export type SubagentSessionPolicy = SubagentSessionPolicyV1 | SubagentSessionPolicyV2;
@@ -100,6 +101,7 @@ export declare function writeSubagentSessionPolicy(sessionFile: string, policy: 
     generationId?: string;
     agent?: string | null;
     selfSpawn?: boolean;
+    isolated?: boolean;
     worktree?: PolicyWorktree;
 }): SubagentSessionPolicyV2;
 export declare function readSubagentSessionPolicy(sessionFile: string): SubagentSessionPolicy;

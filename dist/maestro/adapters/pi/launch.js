@@ -11,7 +11,7 @@ import { ACCEPT_FILE_ENV } from "../../core/accept.js";
 import { AcquisitionUncertainError, isAcquisitionUncertainError, WorktreeProvisioningError, } from "../../core/surface-provider.js";
 import { getSubagentProcessIdentityFile, } from "./process-identity.js";
 import { appendPersistentDeliveryLedger, createWorktreeSessionFork, seedSubagentSessionFile, writeSubagentSessionPolicy, writeSubagentSystemPrompt, } from "./session.js";
-import { buildSubagentToolAllowlist, childDepthAssignment, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
+import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
 import { shellExitFileFor } from "./completion.js";
 import { PI_LAUNCH_SESSION_ENV, } from "./launch-operations.js";
 import { launchResumedPiSubagent } from "./launch-resume.js";
@@ -40,8 +40,11 @@ export async function launchPiSubagent(request, operations) {
     assertModelInScope(request.runtimePlan.model, { scope: request.modelScope });
     modelScopeArgs(request.modelScope);
     // Declared skill names must follow Pi's rules; a handoff carries none.
-    if (!request.handoff)
+    if (!request.handoff) {
+        if (request.behavior.isolated && request.behavior.skills !== undefined)
+            throw new Error("An isolated role cannot launch with declared skills.");
         parseDeclaredSkills(request.behavior.skills);
+    }
     return launchFreshPiSubagent(request, operations);
 }
 export async function launchPiWorktreeHandoff(request, operations) {
@@ -376,6 +379,7 @@ function prepareChildSession(resolved, surface, operations) {
         logicalId: resolved.request.behavior.logicalId ?? resolved.id,
         generationId: resolved.request.behavior.generationId,
         agent: resolved.request.handoff ? null : (resolved.request.agent ?? null),
+        isolated: !resolved.request.handoff && resolved.request.behavior.isolated,
         selfSpawn: !resolved.request.handoff &&
             Boolean(resolved.request.agent) &&
             Boolean(resolved.request.behavior.selfSpawn),
@@ -507,6 +511,7 @@ function buildPiCommand(resolved, artifacts) {
         "--thinking",
         shellQuote(request.runtimePlan.thinking),
         ...modelScopeArgs(request.modelScope),
+        ...isolatedRoleArgs(artifacts.policy.isolated),
     ];
     if (artifacts.systemPromptFile) {
         parts.push(request.behavior.systemPromptMode === "replace"

@@ -5,6 +5,7 @@ export interface AgentDefaults {
     model?: string;
     tools?: string;
     skills?: string;
+    isolated?: boolean;
     thinking?: ThinkingLevel;
     denyTools?: string;
     spawning?: boolean;
