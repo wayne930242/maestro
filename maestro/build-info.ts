@@ -28,7 +28,8 @@ export function maestroBuildInfo(): MaestroBuildInfo {
 	for (let dir = start; ; dir = dirname(dir)) {
 		const pkg = readPackage(join(dir, "package.json"));
 		if (pkg?.name === "@weihung1017/maestro") {
-			if (!pkg.version) throw new Error(`@weihung1017/maestro: ${dir} has no version`);
+			if (!pkg.version)
+				throw new Error(`@weihung1017/maestro: ${dir} has no version`);
 			cached = Object.freeze({ version: pkg.version, root: dir });
 			return cached;
 		}
