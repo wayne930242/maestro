@@ -4,3 +4,8 @@ node_modules/
 # `npm run build` in every source change; `npm run check:dist` verifies.
 evidence/
 *.tgz
+# ttt: .ttt project settings
+!/.ttt/
+/.ttt/*
+.env
+# end ttt settings

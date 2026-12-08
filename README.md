@@ -1,8 +1,37 @@
 # @weihung1017/maestro
 
-Harness-neutral subagent engine: delegation, checked outcomes and a pluggable execution seam. It will serve both pi-worker and pi-herdr-agents.
+Harness-neutral subagent engine for Pi: delegation, checked outcomes and a pluggable execution seam.
 
-Wei Hung maintains this fork of [nublai/maestro](https://github.com/nublai/maestro) under the npm name `@weihung1017/maestro`.
+This is Wei Hung's maintained fork of [nublai/maestro](https://github.com/nublai/maestro), published as `@weihung1017/maestro`. The maintained branch is `weihung-integration`; it is based on upstream `0.1.2` and does not yet include upstream's P3 work (ExecProvider seam, OutcomeStore, worker provider, parent admission, bound checks).
+
+## What this fork adds
+
+Launch and delegation
+- `solutionSpace` on `subagent`: the delegator describes how open-ended the work is; the child receives it as `PI_SUBAGENT_SOLUTION_SPACE`, so an extension can pick its thinking level.
+- A `complex-coding` task category, and a catalog that states how an omitted model and thinking level resolve.
+- Stale model references are dropped from a child's scope; an empty authenticated scope gets an explanatory error.
+- Isolated roles (`isolated: true`, below).
+- Launches and outcomes can name a todo item (`item`), linking the run to the delegator's plan.
+
+Lifecycle and delivery
+- An unconfirmed cancel settles once the pane or process is seen gone.
+- Idle and blocked live children are reported as not running.
+- An extension can hold a child's exit on a settled run.
+- A run's end names its id and every spawned attempt.
+- Resume restores the launch's saved system prompt; routine host tools register directly so the prompt stays stable.
+- Launch works under a kernel adopted across reload that passes no cancel signal.
+- Tracked-run snapshot probe on the `pi-herdr-agents:runs:v1` wire protocol.
+- The Pi entry exports the loaded build's version and root, for host load stamps.
+
+Worktrees and placement
+- New managed worktrees get the project's installed Pi packages, seeded in the child's cwd.
+- Worktree cleanup stays off the event loop, bounds Git output and inspects only removal candidates.
+- macOS: a worktree child's process identity is captured.
+- `panes.minSplitCols` (below).
+
+Packaging
+- `dist/` is committed and built on `prepare`, so a Git dependency installs without lifecycle scripts.
+- Fork-owned changes are recorded in `provenance/` and the coverage and fidelity gates account for them.
 
 ## Development
 
@@ -78,8 +107,10 @@ Isolation does not restrict filesystem access.
 
 Releases publish to npm from GitHub Actions with npm trusted publishing (OIDC). No npm token is stored in this repository.
 
-1. Bump `version` in `package.json` and merge to `main`.
-2. Push a tag `vX.Y.Z` that matches the version.
-3. `.github/workflows/publish.yml` checks the tag against `package.json`, installs the lockfile, validates, builds and tests an installed tarball before publishing. Prerelease versions publish under `next`; stable versions keep `latest`. The `npm-publish` environment can require an approval.
+Releases come from `weihung-integration`, never from `main`, which only mirrors upstream. Do not publish from a laptop.
+
+1. Bump `version` in `package.json` on `weihung-integration` and push it.
+2. Tag that commit `vX.Y.Z` to match the version and push the tag.
+3. `.github/workflows/publish.yml` on the tagged commit checks the tag against `package.json`, installs the lockfile, validates, builds and tests an installed tarball before publishing. Prerelease versions publish under `next`; stable versions keep `latest`. The `npm-publish` environment can require an approval.
 
 The repository is public, so npm attaches a provenance statement to every release.
