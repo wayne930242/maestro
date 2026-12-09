@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+Same code as 0.4.0, which was tagged but never published (the fork's GitHub Actions were not enabled yet). This is the first release published by the trusted-publishing workflow.
+
 ## 0.4.0
 
 - Isolated roles no longer send the user memory block from `@pify/memory` to the model, in requests or in compaction summaries.
