@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+Same code as 0.4.0. 0.4.1 failed its release check (a test pinned the package version) and was not published.
+
 ## 0.4.1
 
 Same code as 0.4.0, which was tagged but never published (the fork's GitHub Actions were not enabled yet). This is the first release published by the trusted-publishing workflow.
