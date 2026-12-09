@@ -2,11 +2,13 @@ import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import {
 	createAgentSession,
 	DefaultResourceLoader,
+	type ExtensionFactory,
 	ModelRuntime,
 	SessionManager,
 	SettingsManager,
@@ -183,6 +185,20 @@ test("isolated child under agentDir excludes global instructions and extension-d
 		const h = await f.adapter.spawn({ ...f.options, cwd, role });
 		await f.adapter.kill(h);
 		const settingsManager = SettingsManager.inMemory();
+		// Import the command's `-e` entries natively rather than passing them as
+		// extension paths: Pi's jiti loader evaluates a transpiled second copy of
+		// every source file under the same URL, and V8 coverage of that copy hides
+		// this process's real line hits across the child graph. Path-loaded
+		// extensions load before inline ones, so they stay first.
+		const entries = await Promise.all(
+			Array.from(command.matchAll(/ -e '([^']+)'/g), async ([, path]) => {
+				const entry: { default: ExtensionFactory } = await import(
+					pathToFileURL(path).href
+				);
+				return { name: path, factory: entry.default };
+			}),
+		);
+		assert.equal(entries.length, 2, command);
 		const loader = new DefaultResourceLoader({
 			cwd,
 			agentDir,
@@ -190,14 +206,11 @@ test("isolated child under agentDir excludes global instructions and extension-d
 			noSkills: command.includes(" --no-skills "),
 			noContextFiles: command.includes(" --no-context-files "),
 			extensionFactories: [
+				...entries,
 				(pi) => {
 					pi.on("resources_discover", () => ({ skillPaths: [skillDir] }));
 				},
 			],
-			additionalExtensionPaths: Array.from(
-				command.matchAll(/ -e '([^']+)'/g),
-				(m) => m[1],
-			),
 		});
 		await loader.reload();
 		assert.deepEqual(loader.getExtensions().errors, []);
