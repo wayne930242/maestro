@@ -1,8 +1,12 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {
+	AgentToolResult,
+	ExtensionAPI,
+} from "@earendil-works/pi-coding-agent";
+import type { PiSendAcknowledgement } from "../../maestro/runtime/pi-run-session-types.ts";
 import { Type } from "@sinclair/typebox";
 import type { PiToolRenderers } from "./presentation-hooks.ts";
 import type { SupervisionConfig } from "../../maestro/core/config/supervision-config.ts";
-import type { SubagentRuntime } from "./state.ts";
+import type { RunningSubagent, SubagentRuntime } from "./state.ts";
 import {
 	discoverAgentCatalog,
 	formatVisibleAgentDefinitions,
@@ -28,6 +32,65 @@ function formatSupervisionDiagnostics(
 	return [
 		`Supervision: ${diagnostics.mode}; ${diagnostics.watcherCount} watcher${diagnostics.watcherCount === 1 ? "" : "s"}`,
 	];
+}
+
+// weihung fork: agy harness. The exact id, else the one agy child with the name.
+function agyChild(
+	runtime: SubagentRuntime,
+	params: { id?: string; name?: string },
+): RunningSubagent | undefined {
+	const rows = [...runtime.runningSubagents.values()];
+	const id = params.id?.trim();
+	if (id) {
+		const row = runtime.runningSubagents.get(id);
+		return row?.harness === "agy" ? row : undefined;
+	}
+	const named = rows.filter((row) => row.name === params.name?.trim());
+	return named.length === 1 && named[0].harness === "agy"
+		? named[0]
+		: undefined;
+}
+
+// weihung fork: agy harness
+interface AgySendDetails {
+	id: string;
+	name: string;
+	error?: string;
+	transport?: "herdr";
+}
+
+// weihung fork: agy harness
+async function sendToAgyChild(
+	runtime: SubagentRuntime,
+	running: RunningSubagent,
+	message: string,
+): Promise<AgentToolResult<AgySendDetails | PiSendAcknowledgement>> {
+	const target = { id: running.id, name: running.name };
+	const fail = (error: string) => ({
+		content: [{ type: "text" as const, text: error }],
+		details: { ...target, error },
+	});
+	const control = runtime.session!.getControlTaskId(running.id);
+	if (!control)
+		return fail(
+			`agy child "${encodeHostValue(running.name)}" has no live owner in this session; nothing was sent.`,
+		);
+	try {
+		await runtime.session!.send(control, message);
+	} catch (error) {
+		return fail(
+			encodeHostValue(error instanceof Error ? error.message : String(error)),
+		);
+	}
+	return {
+		content: [
+			{
+				type: "text" as const,
+				text: `Message sent to agy child "${encodeHostValue(running.name)}" through Herdr.`,
+			},
+		],
+		details: { ...target, transport: "herdr" as const },
+	};
 }
 
 interface ControlToolDeps {
@@ -78,6 +141,10 @@ export function registerControlTools(
 				message: Type.String({ description: "The next task" }),
 			}),
 			async execute(_toolCallId, params) {
+				// weihung fork: agy harness. An agy child takes the message
+				// through Herdr; every other child keeps the persistent route.
+				const agy = agyChild(runtime, params);
+				if (agy) return sendToAgyChild(runtime, agy, params.message);
 				const target = resolvePersistentTarget(params);
 				if ("error" in target)
 					return {

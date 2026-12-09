@@ -12,6 +12,45 @@ function formatSupervisionDiagnostics(runtime, supervisionConfig) {
         `Supervision: ${diagnostics.mode}; ${diagnostics.watcherCount} watcher${diagnostics.watcherCount === 1 ? "" : "s"}`,
     ];
 }
+// weihung fork: agy harness. The exact id, else the one agy child with the name.
+function agyChild(runtime, params) {
+    const rows = [...runtime.runningSubagents.values()];
+    const id = params.id?.trim();
+    if (id) {
+        const row = runtime.runningSubagents.get(id);
+        return row?.harness === "agy" ? row : undefined;
+    }
+    const named = rows.filter((row) => row.name === params.name?.trim());
+    return named.length === 1 && named[0].harness === "agy"
+        ? named[0]
+        : undefined;
+}
+// weihung fork: agy harness
+async function sendToAgyChild(runtime, running, message) {
+    const target = { id: running.id, name: running.name };
+    const fail = (error) => ({
+        content: [{ type: "text", text: error }],
+        details: { ...target, error },
+    });
+    const control = runtime.session.getControlTaskId(running.id);
+    if (!control)
+        return fail(`agy child "${encodeHostValue(running.name)}" has no live owner in this session; nothing was sent.`);
+    try {
+        await runtime.session.send(control, message);
+    }
+    catch (error) {
+        return fail(encodeHostValue(error instanceof Error ? error.message : String(error)));
+    }
+    return {
+        content: [
+            {
+                type: "text",
+                text: `Message sent to agy child "${encodeHostValue(running.name)}" through Herdr.`,
+            },
+        ],
+        details: { ...target, transport: "herdr" },
+    };
+}
 /** Persistent send/stop, interrupt, cancel, and the role listing tools. */
 export function registerControlTools(pi, { shouldRegister, runtime, supervisionConfig, resolvePersistentTarget, renderers, handleSubagentInterrupt, handleSubagentCancel, formatLivePersistentSpecialists, }) {
     // ── subagent_send tool ──
@@ -31,6 +70,11 @@ export function registerControlTools(pi, { shouldRegister, runtime, supervisionC
                 message: Type.String({ description: "The next task" }),
             }),
             async execute(_toolCallId, params) {
+                // weihung fork: agy harness. An agy child takes the message
+                // through Herdr; every other child keeps the persistent route.
+                const agy = agyChild(runtime, params);
+                if (agy)
+                    return sendToAgyChild(runtime, agy, params.message);
                 const target = resolvePersistentTarget(params);
                 if ("error" in target)
                     return {

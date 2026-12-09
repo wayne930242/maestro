@@ -1169,6 +1169,7 @@
 		"test/fork/agy-protocol.test.ts",
 		"test/fork/agy-harness.test.ts",
 		"test/fork/agy-run-session.test.ts",
+		"test/fork/agy-subagent-send.test.ts",
 		"test/fork/worktree-cleanup-nonblocking.test.ts",
 		"test/fork/worktree-cleanup-review-fixes.test.ts",
 		"test/fork/pane-min-split-cols.test.ts",

@@ -784,7 +784,11 @@
 			"destination": "pi-extension/subagents/control-tools.ts",
 			"blob": "5cbcbde880594c3f73586a18e911d478e108cabd",
 			"archive": "provenance/upstream/pi-extension/subagents/control-tools.ts",
-			"classification": "split"
+			"classification": "split",
+			"owned_change": {
+				"reason": "weihung fork: subagent_send to an agy child goes through the session's send (Herdr), not the persistent route.",
+				"blob": "556f121cae0fede28430b9720fab368c484b0182"
+			}
 		},
 		{
 			"kind": "copy",
