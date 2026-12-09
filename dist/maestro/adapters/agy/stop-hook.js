@@ -58,6 +58,9 @@ export function runAgyHook(input, env, deps = { reportState: herdrReportState })
         ...(field(payload, "conversationId") && {
             conversationId: field(payload, "conversationId"),
         }),
+        ...(field(payload, "rootConversationId") && {
+            rootConversationId: field(payload, "rootConversationId"),
+        }),
         ...(field(payload, "transcriptPath") && {
             transcriptPath: field(payload, "transcriptPath"),
         }),

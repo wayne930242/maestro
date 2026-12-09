@@ -77,11 +77,13 @@ export function readAgyRecord(path) {
     if (!raw)
         return undefined;
     const conversationId = textField(raw.conversationId);
+    const rootConversationId = textField(raw.rootConversationId);
     const transcriptPath = textField(raw.transcriptPath);
     const terminationReason = textField(raw.terminationReason);
     const error = textField(raw.error);
     return {
         ...(conversationId && { conversationId }),
+        ...(rootConversationId && { rootConversationId }),
         ...(transcriptPath && { transcriptPath }),
         ...(terminationReason && { terminationReason }),
         ...(error && { error }),
@@ -127,8 +129,26 @@ export function parseAgyFinal(message) {
  * turn's answer.
  */
 export function parsePaneFinal(screen, lastSent) {
-    const cut = lastSent ? screen.lastIndexOf(lastSent) : -1;
-    return parseAgyFinal(cut < 0 ? screen : screen.slice(cut + (lastSent?.length ?? 0)));
+    return parseAgyFinal(lastSent ? afterLast(screen, lastSent) : screen);
+}
+/**
+ * The screen after the last place `sent` appears, compared without
+ * whitespace: the pane wraps a long line wherever it likes. The whole screen
+ * when it no longer shows `sent`.
+ */
+function afterLast(screen, sent) {
+    const key = sent.replace(/\s+/g, "");
+    if (!key)
+        return screen;
+    const positions = [];
+    let squeezed = "";
+    for (let index = 0; index < screen.length; index++)
+        if (!/\s/.test(screen[index])) {
+            squeezed += screen[index];
+            positions.push(index);
+        }
+    const at = squeezed.lastIndexOf(key);
+    return at < 0 ? screen : screen.slice(positions[at + key.length - 1] + 1);
 }
 /**
  * agy's transcript is JSONL with `type` USER_INPUT / PLANNER_RESPONSE steps.

@@ -71,6 +71,7 @@ import {
 	writeJsonAtomic,
 	type AgyFinal,
 	type AgyRunFile,
+	type AgyStopRecord,
 } from "./protocol.ts";
 import {
 	EXIT_OUTPUT_READ_TIMEOUT_MS,
@@ -253,7 +254,8 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 		if (opts.tools)
 			throw new Error("agy children have no Pi tools to override.");
 		// Started without a prompt, agy waits for typing and never stops by itself.
-		if (!opts.message?.trim())
+		const message = flattenSteer(opts.message ?? "");
+		if (!message)
 			throw new Error(
 				"An agy resume needs a message: agy started without one waits for input and never ends the run.",
 			);
@@ -280,9 +282,9 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 			...(transcriptPath && { transcriptPath }),
 		};
 		const reminder = `(End this turn with a ${REPORT_BEGIN} or ${QUESTION_BEGIN} block, as before.)`;
-		return this.launch(run, `${opts.message}\n\n${reminder}`, {
+		return this.launch(run, `${message}\n\n${reminder}`, {
 			acquisitionSignal: opts.acquisitionSignal,
-			task: opts.message,
+			task: opts.message ?? message,
 			lastSent: reminder,
 			plan: {
 				provider: AGY_PROVIDER,
@@ -560,13 +562,20 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 		if (!line) throw new Error("A steer needs a nonempty message.");
 		// agy's own permission prompt is answered in its pane, never by a
 		// parent message typed into it.
+		// The state is read just before typing; a prompt that opens in the
+		// moment between the two still receives the text. Herdr offers no
+		// atomic check-and-type, so only an unread state is refused as well.
 		let pane: PaneInspection | undefined;
 		try {
 			pane = await this.options.surface.inspectSurface(child.surface);
 		} catch {
-			/* unknown state: the message is typed as usual */
+			pane = undefined;
 		}
-		if (pane?.kind === "present" && pane.agentStatus === "blocked")
+		if (pane?.kind !== "present")
+			throw new Error(
+				`agy child "${child.name}": could not read the state of pane ${child.surface}; the message was not sent. Send it again once the pane answers.`,
+			);
+		if (pane.agentStatus === "blocked")
 			throw new Error(
 				`agy child "${child.name}" is waiting on its own prompt in pane ${child.surface}; the message was not sent. Its prompt is answered in that pane; send the message again once it is past it.`,
 			);
@@ -652,9 +661,14 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 						this.options.onObservation?.(child, "tick");
 					},
 				});
-				// A stop recorded for another conversation (one of agy's own
-				// subagents) is not this run's end.
-				if (result.reason !== "sentinel" && this.otherConversation(child))
+				// A completion sidecar written for one of agy's own subagents is
+				// not this run's end. Host evidence (the pane gone, agy exited)
+				// always is.
+				if (
+					result.reason !== "sentinel" &&
+					result.errorSource !== "host" &&
+					this.subagentStop(child)
+				)
 					continue;
 				if (
 					result.reason !== "done" ||
@@ -702,51 +716,53 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 
 	/**
 	 * Conversation facts from the hook's records, kept in the run file for
-	 * resume. The first conversation recorded is the run's; a record naming
-	 * any other one is ignored.
+	 * resume. The newer of the session-start and stop records names the run's
+	 * conversation: agy may start a new root conversation mid-run (a model
+	 * switch, /fork, a resume landing on a new id). A record that agy wrote
+	 * inside one of its own subagents (its root differs) never counts.
 	 */
 	private learn(child: AgyRunningChild): void {
-		for (const file of [
+		const records = [
 			sessionRecordFile(child.sessionFile),
 			stopRecordFile(child.sessionFile),
-		]) {
-			const record = readAgyRecord(file);
-			if (!record?.conversationId) continue;
-			if (
-				child.conversationId &&
-				record.conversationId !== child.conversationId
-			)
-				continue;
-			const transcriptPath = record.transcriptPath ?? child.transcriptPath;
-			if (
-				record.conversationId === child.conversationId &&
-				transcriptPath === child.transcriptPath
-			)
-				continue;
-			child.conversationId = record.conversationId;
-			child.transcriptPath = transcriptPath;
-			const run = readAgyRunFile(child.sessionFile);
-			if (run)
-				try {
-					writeJsonAtomic(child.sessionFile, {
-						...run,
-						conversationId: record.conversationId,
-						...(transcriptPath && { transcriptPath }),
-					});
-				} catch {
-					/* resume reads the hook's records too */
-				}
+		]
+			.map((file) => ({ file, record: readAgyRecord(file) }))
+			.filter((entry) => entry.record?.conversationId && !foreign(entry.record))
+			.sort((a, b) => modified(a.file) - modified(b.file));
+		const record = records.at(-1)?.record;
+		if (!record?.conversationId) return;
+		const transcriptPath =
+			record.transcriptPath ??
+			(record.conversationId === child.conversationId
+				? child.transcriptPath
+				: undefined);
+		if (
+			record.conversationId === child.conversationId &&
+			transcriptPath === child.transcriptPath
+		)
+			return;
+		child.conversationId = record.conversationId;
+		child.transcriptPath = transcriptPath;
+		const run = readAgyRunFile(child.sessionFile);
+		if (run) {
+			const { transcriptPath: _previous, ...rest } = run;
+			try {
+				writeJsonAtomic(child.sessionFile, {
+					...rest,
+					conversationId: record.conversationId,
+					...(transcriptPath && { transcriptPath }),
+				});
+			} catch {
+				/* resume reads the hook's records too */
+			}
 		}
 	}
 
-	private otherConversation(child: AgyRunningChild): boolean {
+	/** The stop that woke the parent belongs to one of agy's own subagents. */
+	private subagentStop(child: AgyRunningChild): boolean {
 		this.learn(child);
 		const stop = readAgyRecord(stopRecordFile(child.sessionFile));
-		return (
-			!!stop?.conversationId &&
-			!!child.conversationId &&
-			stop.conversationId !== child.conversationId
-		);
+		return !!stop && foreign(stop);
 	}
 
 	/** The run file's mtime follows the transcript, so idle checks see agy work. */
@@ -815,6 +831,22 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 			if (exitOutput) evidence.exitOutput = exitOutput;
 		}
 		return evidence;
+	}
+}
+
+/** Written by agy inside one of its own subagents: not the run's conversation. */
+function foreign(record: AgyStopRecord): boolean {
+	return (
+		!!record.rootConversationId &&
+		record.rootConversationId !== record.conversationId
+	);
+}
+
+function modified(file: string): number {
+	try {
+		return statSync(file).mtimeMs;
+	} catch {
+		return 0;
 	}
 }
 

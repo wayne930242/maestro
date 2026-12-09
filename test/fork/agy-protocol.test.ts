@@ -198,6 +198,14 @@ describe("agy protocol", () => {
 			parsePaneFinal(`${brief}\n${report("turn 1")}`, "Say hi"),
 			{ kind: "report", body: "turn 1" },
 		);
+		// RR2-F003: the pane wraps a long sent line.
+		assert.deepEqual(
+			parsePaneFinal(
+				`${report("turn 1")}\n> Parent: also check lint an\n  d the formatter too\nLint clean.`,
+				"Parent: also check lint and the formatter too",
+			),
+			{ kind: "none" },
+		);
 		// A sent line the pane no longer shows: the placeholders still never count.
 		assert.deepEqual(parsePaneFinal(brief, "gone"), { kind: "none" });
 	});

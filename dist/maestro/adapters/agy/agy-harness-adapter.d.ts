@@ -111,11 +111,14 @@ export declare class AgyHarnessAdapter implements HarnessAdapter {
     private steerStarted;
     /**
      * Conversation facts from the hook's records, kept in the run file for
-     * resume. The first conversation recorded is the run's; a record naming
-     * any other one is ignored.
+     * resume. The newer of the session-start and stop records names the run's
+     * conversation: agy may start a new root conversation mid-run (a model
+     * switch, /fork, a resume landing on a new id). A record that agy wrote
+     * inside one of its own subagents (its root differs) never counts.
      */
     private learn;
-    private otherConversation;
+    /** The stop that woke the parent belongs to one of agy's own subagents. */
+    private subagentStop;
     /** The run file's mtime follows the transcript, so idle checks see agy work. */
     private markProgress;
     private collect;

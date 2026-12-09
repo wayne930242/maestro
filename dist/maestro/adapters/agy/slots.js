@@ -85,7 +85,11 @@ export function acquireAgySlot(directory, run, options = {}) {
                         linkSync(stale, file);
                     }
                     catch {
-                        /* retaken meanwhile: that claim stands */
+                        // Retaken meanwhile: that claim stands, and the moved one
+                        // is lost. With a third parent in this window (B moves A's
+                        // claim, C takes the empty slot, B's link fails), A and C
+                        // both run on one slot: one child over the cap, no leak
+                        // and no double release (A's release leaves C's file).
                     }
                     rmSync(stale, { force: true });
                     held.push(moved?.run ?? file);

@@ -28,6 +28,8 @@ export type AgyRunFile = {
 /** What the hook saw when agy's loop stopped fully idle. */
 export type AgyStopRecord = {
     conversationId?: string;
+    /** Set by agy inside its own subagents: the conversation they serve. */
+    rootConversationId?: string;
     transcriptPath?: string;
     terminationReason?: string;
     error?: string;

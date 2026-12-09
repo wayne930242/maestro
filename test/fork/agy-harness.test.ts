@@ -394,7 +394,7 @@ describe("agy harness adapter", () => {
 			const args = world.launches()[1].args;
 			assert.match(
 				args[args.indexOf("-i") + 1],
-				/^Use A\.\n\n\(End this turn with a === MAESTRO REPORT BEGIN === or === MAESTRO QUESTION BEGIN === block/,
+				/^Parent: Use A\.\n\n\(End this turn with a === MAESTRO REPORT BEGIN === or === MAESTRO QUESTION BEGIN === block/,
 			);
 			assert.equal(
 				readAgyRunFile(resumed.sessionId)?.conversationId,
@@ -597,6 +597,7 @@ describe("agy harness adapter", () => {
 				stopRecordFile(run),
 				JSON.stringify({
 					conversationId: "sub-7",
+					rootConversationId: root,
 					transcriptPath: subTranscript,
 				}),
 			);
@@ -720,5 +721,110 @@ describe("agy harness adapter", () => {
 				new RegExp(`^cd '${join(agentDir, "work")}' &&`),
 			);
 			await rooted.kill(handle);
+		}));
+	// RR2-F001: a new root conversation (model switch, /fork, a resume that
+	// lands on a new id) is the run's conversation from then on.
+	it("follows a new root conversation to its answer", async () =>
+		using(async ({ adapter, spawn, finished, world }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await Promise.all(finished);
+			const run = handle.sessionId;
+			writeFileSync(
+				sessionRecordFile(run),
+				JSON.stringify({ conversationId: "root-1" }),
+			);
+			const fresh = join(world.root, "new.jsonl");
+			writeFileSync(
+				fresh,
+				`${JSON.stringify({ type: "USER_INPUT", content: "x" })}\n${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("on the new conversation") })}\n`,
+			);
+			// The stop record is newer than the session record.
+			setTimeout(() => {
+				writeFileSync(
+					stopRecordFile(run),
+					JSON.stringify({ conversationId: "new-2", transcriptPath: fresh }),
+				);
+				writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			}, 50);
+			const evidence = await adapter.awaitCompletion(
+				handle,
+				AbortSignal.timeout(8_000),
+			);
+			assert.equal(evidence.finalMessage?.text, "on the new conversation");
+			assert.equal(readAgyRunFile(run)?.conversationId, "new-2");
+		}));
+
+	// RR2-F001: whatever the records say, a pane that is gone ends the run.
+	it("settles the run and frees its slot when the pane closes", async () =>
+		using(async ({ adapter, spawn, finished, provider, slots }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await Promise.all(finished);
+			const run = handle.sessionId;
+			writeFileSync(
+				sessionRecordFile(run),
+				JSON.stringify({ conversationId: "root-1" }),
+			);
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({
+					conversationId: "sub-7",
+					rootConversationId: "root-1",
+				}),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			setTimeout(() => provider.closeSurface(handle.surfaceId!), 300);
+			const evidence = await adapter.awaitCompletion(
+				handle,
+				AbortSignal.timeout(8_000),
+			);
+			assert.equal(evidence.reason, "error");
+			assert.equal(evidence.errorSource, "host");
+			assert.match(evidence.errorMessage ?? "", /pane disappeared/);
+			assert.deepEqual(readdirSync(slots), []);
+		}));
+
+	// RR2-F002: a resume's message is a parent message like any other.
+	it("leads and folds a resume message as a parent message", async () =>
+		using(async ({ adapter, spawn, finished, world, env }) => {
+			const first = await spawn("x");
+			await adapter.awaitCompletion(first, wait());
+			await Promise.all(finished);
+			env({ FAKE_AGY_REPLY: report("ok") });
+			const resumed = await adapter.resume({
+				name: "r",
+				sessionId: first.sessionId,
+				message: "/logout\nnow",
+			});
+			await adapter.awaitCompletion(resumed, wait());
+			const args = world.launches()[1].args;
+			assert.match(
+				args[args.indexOf("-i") + 1],
+				/^Parent: \/logout now\n\n\(End this turn with a /,
+			);
+		}));
+
+	// RR2-F005: an unreadable pane state is not a pane free to type into.
+	it("refuses to type when the pane state cannot be read", async () =>
+		using(async ({ adapter, spawn, provider }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			provider.scriptInspection(handle.surfaceId!, {
+				kind: "unavailable",
+				error: "herdr timed out",
+			});
+			await assert.rejects(
+				adapter.sendInput(handle, "go"),
+				/could not read the state of pane fake-surface-1; the message was not sent/,
+			);
+			const inspect = provider.inspectSurface.bind(provider);
+			provider.inspectSurface = async () => {
+				throw new Error("socket gone");
+			};
+			await assert.rejects(
+				adapter.sendInput(handle, "go"),
+				/could not read the state of pane fake-surface-1; the message was not sent/,
+			);
+			provider.inspectSurface = inspect;
+			assert.deepEqual(provider.commands(handle.surfaceId!), []);
+			await adapter.kill(handle);
 		}));
 });
