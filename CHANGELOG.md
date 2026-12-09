@@ -1,6 +1,15 @@
 # Changelog
 
+## 0.5.1 (2026-12-10)
+
+Republish of 0.5.0, which was tagged but never reached npm: its release check failed because the new `subagent_send` description had no entry in the fork's recorded changes to the archived host contract. The packaged code is the same as 0.5.0.
+
+- The `subagent_send` description change is recorded.
+- `npm test` now checks the source factory against the archived host contract plus those recorded changes, so a tool-schema change without its entry fails before a release is tagged, not only in the packed-release check.
+
 ## 0.5.0 (2026-12-10)
+
+Tagged but not published; use 0.5.1.
 
 ### agy children
 
