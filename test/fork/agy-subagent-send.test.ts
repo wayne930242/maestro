@@ -86,6 +86,11 @@ test("subagent_send to an agy child goes through the session's Herdr send", asyn
 	const pi = await tool.execute("call", { name: "Pi worker", message: "x" });
 	assert.equal(pi.content[0].text, "is not persistent");
 	assert.equal(persistentCalls.length, 1);
+	// By id too: a Pi child never takes the Herdr route.
+	const byId = await tool.execute("call", { id: "p1", message: "y" });
+	assert.equal(byId.content[0].text, "is not persistent");
+	assert.deepEqual(persistentCalls.at(-1), { id: "p1", message: "y" });
+	assert.equal(sent.length, 2);
 });
 
 test("subagent_send reports why an agy child took no message", async () => {

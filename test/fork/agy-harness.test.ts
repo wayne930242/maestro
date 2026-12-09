@@ -827,4 +827,129 @@ describe("agy harness adapter", () => {
 			assert.deepEqual(provider.commands(handle.surfaceId!), []);
 			await adapter.kill(handle);
 		}));
+	// learn(): the newer record names the run's conversation, also when the
+	// newer one is a session start.
+	it("follows a session start written after the stop record", async () =>
+		using(async ({ adapter, spawn, finished, world }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await Promise.all(finished);
+			const run = handle.sessionId;
+			const transcript = (name: string, reply: string) => {
+				const file = join(world.root, `${name}.jsonl`);
+				writeFileSync(
+					file,
+					`${JSON.stringify({ type: "USER_INPUT", content: "x" })}\n${JSON.stringify({ type: "PLANNER_RESPONSE", content: report(reply) })}\n`,
+				);
+				return file;
+			};
+			const old = transcript("old", "from the old conversation");
+			const fresh = transcript("new", "from the new conversation");
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({ conversationId: "root-1", transcriptPath: old }),
+			);
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			writeFileSync(
+				sessionRecordFile(run),
+				JSON.stringify({ conversationId: "new-2", transcriptPath: fresh }),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			const evidence = await adapter.awaitCompletion(
+				handle,
+				AbortSignal.timeout(8_000),
+			);
+			assert.equal(evidence.finalMessage?.text, "from the new conversation");
+			assert.equal(readAgyRunFile(run)?.conversationId, "new-2");
+		}));
+
+	// learn(): a record agy wrote inside one of its own subagents never names
+	// the run's conversation, even when it is the newest.
+	it("never adopts a newer record from one of agy's own subagents", async () =>
+		using(async ({ adapter, spawn, finished, world }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await Promise.all(finished);
+			const run = handle.sessionId;
+			const rootTranscript = join(world.root, "root.jsonl");
+			writeFileSync(
+				rootTranscript,
+				`${JSON.stringify({ type: "USER_INPUT", content: "x" })}\n`,
+			);
+			writeFileSync(
+				sessionRecordFile(run),
+				JSON.stringify({
+					conversationId: "root-1",
+					transcriptPath: rootTranscript,
+				}),
+			);
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({
+					conversationId: "sub-7",
+					rootConversationId: "root-1",
+					transcriptPath: join(world.root, "sub.jsonl"),
+				}),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			const pending = adapter.awaitCompletion(
+				handle,
+				AbortSignal.timeout(8_000),
+			);
+			let learned: string | undefined;
+			for (let tries = 0; tries < 100 && !learned; tries++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+				learned = readAgyRunFile(run)?.conversationId;
+			}
+			assert.equal(learned, "root-1");
+			appendFileSync(
+				rootTranscript,
+				`${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("root result") })}\n`,
+			);
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({
+					conversationId: "root-1",
+					transcriptPath: rootTranscript,
+				}),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			const evidence = await pending;
+			assert.equal(evidence.finalMessage?.text, "root result");
+			assert.equal(readAgyRunFile(run)?.transcriptPath, rootTranscript);
+		}));
+
+	// RR2-F003-4: queued-steer counts belong to one conversation; a resume
+	// that lands on a new id does not wait out the steer grace on its Stop.
+	it("ends a resume that lands on a new conversation without the steer grace", async () =>
+		using(async ({ adapter, spawn, finished, world, env }) => {
+			const first = await spawn("x");
+			await adapter.awaitCompletion(first, wait());
+			await Promise.all(finished);
+			env({ FAKE_AGY_HOOK: "" });
+			const resumed = await adapter.resume({
+				name: "r",
+				sessionId: first.sessionId,
+				message: "Use A.",
+			});
+			await Promise.all(finished);
+			const fresh = join(world.root, "landed.jsonl");
+			writeFileSync(
+				fresh,
+				`${JSON.stringify({ type: "USER_INPUT", content: "Parent: Use A." })}\n${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("on the new id") })}\n`,
+			);
+			writeFileSync(
+				stopRecordFile(resumed.sessionId),
+				JSON.stringify({ conversationId: "new-2", transcriptPath: fresh }),
+			);
+			writeFileSync(
+				exitSidecarFile(resumed.sessionId),
+				JSON.stringify({ type: "done" }),
+			);
+			const evidence = await adapter.awaitCompletion(
+				resumed,
+				AbortSignal.timeout(8_000),
+			);
+			assert.equal(evidence.finalMessage?.text, "on the new id");
+			assert.equal(readAgyRunFile(resumed.sessionId)?.conversationId, "new-2");
+		}));
 });

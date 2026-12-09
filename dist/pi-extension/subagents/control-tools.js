@@ -59,7 +59,7 @@ export function registerControlTools(pi, { shouldRegister, runtime, supervisionC
             name: "subagent_send",
             exposure: ROUTINE_TOOL_EXPOSURE,
             label: "Send Persistent Task",
-            description: "Deliver one follow-up task to an idle persistent specialist. Busy specialists reject tasks; no queue is kept.",
+            description: "Deliver one follow-up task to an idle persistent specialist, or a message to a running agy child (typed into its pane through Herdr). Busy specialists reject tasks; no queue is kept.",
             parameters: Type.Object({
                 id: Type.Optional(Type.String({
                     description: "Exact persistent specialist logical ID",

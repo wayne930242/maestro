@@ -17,7 +17,7 @@ This page is the detailed reference for the tools, commands, and run lifecycle o
 | `subagent_cancel` | parent, child | Cancel a running non-persistent subagent, including an interrupted one. |
 | `subagent_interrupt` | parent, child | Send Escape to a running subagent's active turn. |
 | `subagent_resume` | parent, child | Resume a saved subagent session in a new legacy Herdr pane or local Core terminal. |
-| `subagent_send` | parent, child | Deliver one follow-up task to an idle persistent specialist. |
+| `subagent_send` | parent, child | Deliver one follow-up task to an idle persistent specialist, or a message to a running agy child (typed into its pane through Herdr). |
 | `subagent_stop` | parent, child | Stop a persistent specialist after its active task finishes. |
 | `subagents_list` | parent, child | List subagent role definitions, live persistent specialists, and the supervision mode. |
 | `subagents_write_task_models` | parent only | Validate task preferences, show exact before/after for user approval, then atomically replace models.tasks, models.tasksThinking and models.tasksMeta in the durable Pi agent config, preserving unrelated settings. |

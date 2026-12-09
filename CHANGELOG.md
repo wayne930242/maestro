@@ -14,7 +14,8 @@ See [agy children](README.md#agy-children) for what the host must install, the r
 - Messages to an agy child start with `Parent: `, are folded to one line without control characters, and are not typed while its pane waits on agy's own prompt.
 - Only the root conversation's Stop ends an agy run; a stop at an agy limit is an error result.
 - The required Stop hook also runs when installed through a symlinked path.
-- `subagent_send` to an agy child sends the message into its pane through Herdr.
+- `subagent_send` to an agy child sends the message into its pane through Herdr, and its description says so.
+- A run that moves to a new conversation counts queued parent messages afresh, so its Stop does not wait out the one-minute steer grace.
 - A new root conversation (a model switch, `/fork`, a resume that lands on a new id) is followed to its answer, and a closed pane always ends an agy run and frees its slot.
 - A resume message gets the `Parent: ` lead and folding of any parent message; nothing is typed while the pane's state cannot be read.
 

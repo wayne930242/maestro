@@ -527,6 +527,13 @@ export class AgyHarnessAdapter {
         if (record.conversationId === child.conversationId &&
             transcriptPath === child.transcriptPath)
             return;
+        // Queued-steer counts belong to one conversation: on a switch away from
+        // a known one, count from what the new transcript already holds, so its
+        // Stop does not wait out the steer grace for inputs sent to the old one.
+        if (child.conversationId && record.conversationId !== child.conversationId)
+            child.expectedUserInputs = transcriptPath
+                ? readAgyTranscript(transcriptPath).userInputs
+                : 0;
         child.conversationId = record.conversationId;
         child.transcriptPath = transcriptPath;
         const run = readAgyRunFile(child.sessionFile);

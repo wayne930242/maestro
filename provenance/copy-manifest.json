@@ -90,8 +90,8 @@
 			"archive": "provenance/upstream/docs/tools.md",
 			"classification": "split",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a).",
-				"blob": "e590752b050a04e32f0c82ffcddd859fbdb9ba9a"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a). | weihung fork: the subagent_send description names agy children (agy harness)",
+				"blob": "0f0b9527507b587d449e247157d6bc3d838b31f9"
 			}
 		},
 		{
@@ -786,8 +786,8 @@
 			"archive": "provenance/upstream/pi-extension/subagents/control-tools.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "weihung fork: subagent_send to an agy child goes through the session's send (Herdr), not the persistent route.",
-				"blob": "556f121cae0fede28430b9720fab368c484b0182"
+				"reason": "weihung fork: subagent_send to an agy child goes through the session's send (Herdr), not the persistent route. Its description names agy children too.",
+				"blob": "1f7efd41453bad492d6740183de08153bb1a084d"
 			}
 		},
 		{
@@ -954,8 +954,8 @@
 			"blob": "7720f5698f352b4ff909cadc8b09aa32ebe9dfd5",
 			"archive": "provenance/upstream/test/fixtures/tool-schema/current.json",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: document the optional work item and outcome row identifiers",
-				"blob": "779b6bca901ce77fd5006ac0eabecb7130e8c308"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: document the optional work item and outcome row identifiers | weihung fork: the subagent_send description names agy children (agy harness)",
+				"blob": "4246830514f27d85af695579a196ef77424c5804"
 			}
 		},
 		{

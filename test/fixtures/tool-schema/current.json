@@ -232,7 +232,7 @@
 		{
 			"name": "subagent_send",
 			"scopes": ["parent", "child"],
-			"description": "Deliver one follow-up task to an idle persistent specialist. Busy specialists reject tasks; no queue is kept.",
+			"description": "Deliver one follow-up task to an idle persistent specialist, or a message to a running agy child (typed into its pane through Herdr). Busy specialists reject tasks; no queue is kept.",
 			"parameters": {
 				"type": "object",
 				"required": ["message"],
