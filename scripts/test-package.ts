@@ -17,6 +17,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { assertH1Contract } from "./h1-contract.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 // Real path: Node resolves modules (import.meta.url, the child entry) through
@@ -291,82 +292,6 @@ await session.shutdown("quit");
 	);
 }
 
-/** JSON as parsed from the archived contract and the fork's delta list. */
-type Json = string | number | boolean | null | Json[] | JsonObject;
-interface JsonObject {
-	[key: string]: Json;
-}
-
-function isJsonObject(value: Json | undefined): value is JsonObject {
-	return value instanceof Object && !Array.isArray(value);
-}
-
-/**
- * weihung fork: one reviewed difference between H1's archived contract and the
- * fork's registrations. `replace` swaps exactly one occurrence of `from` in the
- * string at `path`; `add` sets the key `path` ends with, absent from H1.
- */
-interface ForkContractDelta {
-	scopes: ("parent" | "child")[];
-	tool: string;
-	path: string[];
-	op: "replace" | "add";
-	from?: string;
-	to?: string;
-	value?: Json;
-	reason: string;
-}
-
-/**
- * Apply the fork's documented tool-schema deltas to a copy of H1's pinned
- * tools for one scope. Every delta must apply exactly as recorded (a stale or
- * mismatched record fails), and anything it does not name stays H1's pin.
- */
-function withForkDeltas(
-	tools: JsonObject[],
-	scope: "parent" | "child",
-	deltas: ForkContractDelta[],
-): JsonObject[] {
-	const patched = structuredClone(tools);
-	for (const delta of deltas.filter((entry) => entry.scopes.includes(scope))) {
-		const label = `${scope} ${delta.tool} ${delta.path.join(".")}`;
-		let node: Json | undefined = patched.find(
-			(tool) => tool.name === delta.tool,
-		);
-		for (const key of delta.path.slice(0, -1))
-			node = Array.isArray(node)
-				? node[Number(key)]
-				: isJsonObject(node)
-					? node[key]
-					: undefined;
-		const key = delta.path.at(-1);
-		assert(
-			isJsonObject(node) && key !== undefined,
-			`Fork delta path is absent from H1: ${label}`,
-		);
-		if (delta.op === "add") {
-			assert(!(key in node), `Fork delta adds an H1 key: ${label}`);
-			assert(delta.value !== undefined, `Fork delta adds no value: ${label}`);
-			node[key] = delta.value;
-			continue;
-		}
-		assert.equal(delta.op, "replace", `Unknown fork delta op: ${label}`);
-		const { from, to } = delta;
-		const text = String(node[key]);
-		assert(
-			node[key] === text && from && to !== undefined,
-			`Fork delta replaces no string: ${label}`,
-		);
-		assert.equal(
-			text.split(from).length,
-			2,
-			`Fork delta text must occur once in H1: ${label}`,
-		);
-		node[key] = text.replace(from, () => to);
-	}
-	return patched;
-}
-
 function parseJson(text: string, what: string) {
 	try {
 		return JSON.parse(text);
@@ -438,42 +363,7 @@ function piFactory(consumer: string, installedEntry: string): void {
 	assert.deepEqual(fromPackage, fromSource);
 	// A fresh load reads the changed user config; the earlier loads used the example.
 	assert.deepEqual(fromPackage.statusEnabledPerLoad, [true, true, false]);
-	const pinned = parseJson(
-		readFileSync(
-			join(root, "provenance/upstream/test/fixtures/h1-contract.json"),
-			"utf8",
-		),
-		"the archived H1 contract",
-	);
-	const forkDeltas: ForkContractDelta[] = parseJson(
-		readFileSync(join(root, "provenance/fork-h1-contract-deltas.json"), "utf8"),
-		"the fork's H1 contract deltas",
-	);
-	for (const delta of forkDeltas)
-		assert(
-			delta.scopes.length > 0 &&
-				delta.scopes.every((scope) => scope === "parent" || scope === "child"),
-			`Fork delta needs parent and/or child scopes: ${delta.tool}`,
-		);
-	for (const scope of ["parent", "child"] as const) {
-		const actual = fromPackage.scopes[scope];
-		assert.deepEqual(actual.testSurface, pinned[scope].testSurface);
-		assert.deepEqual(actual.commands, pinned[scope].commands);
-		assert.deepEqual(actual.events, pinned[scope].events);
-		assert.deepEqual(
-			actual.tools.map(
-				(tool: { renderCall: boolean; renderResult: boolean }) => {
-					const { renderCall: _call, renderResult: _result, ...rest } = tool;
-					return rest;
-				},
-			),
-			withForkDeltas(pinned[scope].tools, scope, forkDeltas),
-		);
-		const names = actual.tools.map((tool: { name: string }) => tool.name);
-		assert.equal(new Set(names).size, names.length, "one registration each");
-		// Message renderers come only from the host's hook, registered once.
-		assert.deepEqual(actual.renderers, ["host-renderer"]);
-	}
+	assertH1Contract(fromPackage.scopes, root);
 	writeFileSync(
 		join(consumer, "installed-factory.mjs"),
 		`
