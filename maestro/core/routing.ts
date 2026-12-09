@@ -104,6 +104,77 @@ export function parseExactModelRef(
 	return provider && modelId ? { provider, modelId } : undefined;
 }
 
+// weihung fork: agy harness
+/**
+ * The model-ref provider that selects the agy harness: `agy/<model>` launches
+ * the unmodified Antigravity CLI with `--model <model>` instead of a Pi child.
+ * agy owns its model list and login, so these refs never touch Pi's registry,
+ * its authentication or its model scope.
+ */
+export const AGY_PROVIDER = "agy";
+
+// weihung fork: agy harness
+export function isAgyModelRef(reference: string): boolean {
+	return parseExactModelRef(reference)?.provider === AGY_PROVIDER;
+}
+
+// weihung fork: agy harness
+export type AgyEffort = "none" | "low" | "medium" | "high" | "xhigh" | "max";
+
+// weihung fork: agy harness
+/** agy's `--effort` for an explicitly chosen thinking level; inherited thinking passes none. */
+export function agyEffort(
+	plan: Pick<ResolvedRuntimePlan, "thinking" | "thinkingSource">,
+): AgyEffort | undefined {
+	if (plan.thinkingSource === "parent") return undefined;
+	switch (plan.thinking) {
+		case "off":
+			return "none";
+		case "minimal":
+		case "low":
+			return "low";
+		default:
+			return plan.thinking;
+	}
+}
+
+// weihung fork: agy harness
+/** One run's candidates share one harness: a fallback cannot switch between agy and Pi. */
+export function assertSingleHarness(
+	plans: readonly Pick<ResolvedRuntimePlan, "provider" | "model">[],
+): void {
+	const agy = plans.filter((plan) => plan.provider === AGY_PROVIDER);
+	if (agy.length === 0 || agy.length === plans.length) return;
+	throw new RuntimeResolutionError(
+		`model fallback list mixes agy and pi models: ${plans.map((plan) => plan.model).join(", ")}; a run's fallbacks must all be agy/<model> or all Pi provider/model-id refs`,
+	);
+}
+
+// weihung fork: agy harness
+function resolveAgyRuntimePlan(
+	modelId: string,
+	modelSource: RuntimeSource,
+	thinkingSelection: { value?: string; source: RuntimeSource | "task" },
+	parent: ParentRuntime,
+): ResolvedRuntimePlan {
+	const thinking = thinkingSelection.value ?? parent.thinking;
+	if (!isThinkingLevel(thinking))
+		throw new RuntimeResolutionError(
+			`thinking ${JSON.stringify(thinking)} must be one of: ${THINKING_LEVELS.join(", ")}`,
+		);
+	const plan: ResolvedRuntimePlan = {
+		provider: AGY_PROVIDER,
+		modelId,
+		model: `${AGY_PROVIDER}/${modelId}`,
+		thinking,
+		modelSource,
+		thinkingSource: thinkingSelection.source,
+		requestedModel: `${AGY_PROVIDER}/${modelId}`,
+	};
+	if (thinkingSelection.value) plan.requestedThinking = thinking;
+	return plan;
+}
+
 function toRoutingModel(value: any): RoutingModel | undefined {
 	if (!value || !isString(value.provider) || !isString(value.id)) {
 		return undefined;
@@ -351,6 +422,18 @@ export function resolveRuntimePlan(
 		);
 	}
 
+	const agyRef =
+		modelSelection.value && parseExactModelRef(modelSelection.value);
+	if (agyRef && agyRef.provider === AGY_PROVIDER)
+		return resolveAgyRuntimePlan(
+			agyRef.modelId,
+			modelSelection.source,
+			request.thinking == null && taskThinking != null
+				? { value: taskThinking, source: "task" }
+				: selectField(request.thinking, agentDefaults.thinking),
+			parent,
+		);
+
 	if (modelSelection.value) {
 		const parsed = parseExactModelRef(modelSelection.value);
 		if (!parsed) {
@@ -504,7 +587,7 @@ export function resolveRuntimePlans(
 		references = parseModelFallbacks(selection.value);
 	}
 
-	return references.map((model) =>
+	const plans = references.map((model) =>
 		resolveRuntimePlan(
 			selection.source === "request"
 				? { ...request, model }
@@ -517,6 +600,8 @@ export function resolveRuntimePlans(
 			taskThinking,
 		),
 	);
+	assertSingleHarness(plans);
+	return plans;
 }
 
 function formatTokenCount(value: number | undefined): string | undefined {

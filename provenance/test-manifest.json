@@ -1165,6 +1165,7 @@
 		"test/fork/isolated-role.test.ts",
 		"test/fork/child-memory.test.ts",
 		"test/fork/child-model-scope.test.ts",
+		"test/fork/agy-routing.test.ts",
 		"test/fork/worktree-cleanup-nonblocking.test.ts",
 		"test/fork/worktree-cleanup-review-fixes.test.ts",
 		"test/fork/pane-min-split-cols.test.ts",

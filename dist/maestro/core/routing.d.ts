@@ -69,6 +69,19 @@ export declare function parseExactModelRef(reference: string): {
     provider: string;
     modelId: string;
 } | undefined;
+/**
+ * The model-ref provider that selects the agy harness: `agy/<model>` launches
+ * the unmodified Antigravity CLI with `--model <model>` instead of a Pi child.
+ * agy owns its model list and login, so these refs never touch Pi's registry,
+ * its authentication or its model scope.
+ */
+export declare const AGY_PROVIDER = "agy";
+export declare function isAgyModelRef(reference: string): boolean;
+export type AgyEffort = "none" | "low" | "medium" | "high" | "xhigh" | "max";
+/** agy's `--effort` for an explicitly chosen thinking level; inherited thinking passes none. */
+export declare function agyEffort(plan: Pick<ResolvedRuntimePlan, "thinking" | "thinkingSource">): AgyEffort | undefined;
+/** One run's candidates share one harness: a fallback cannot switch between agy and Pi. */
+export declare function assertSingleHarness(plans: readonly Pick<ResolvedRuntimePlan, "provider" | "model">[]): void;
 export interface RoutingRegistrySource {
     find(provider: string, modelId: string): any;
     getAvailable?: () => any[];

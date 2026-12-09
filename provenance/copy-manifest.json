@@ -514,7 +514,11 @@
 			"source": "maestro/core/routing.ts",
 			"destination": "maestro/core/routing.ts",
 			"blob": "f9a3c1fee57a589b3c0d6279e8cb9008869efbed",
-			"archive": "provenance/upstream/maestro/core/routing.ts"
+			"archive": "provenance/upstream/maestro/core/routing.ts",
+			"owned_change": {
+				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models.",
+				"blob": "8fe0b5674a812ba58a31ec231b644cf2500da617"
+			}
 		},
 		{
 			"kind": "copy",
