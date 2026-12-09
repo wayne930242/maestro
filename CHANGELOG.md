@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+Same features as 0.4.0. The isolated-role test now imports the child entries itself instead of loading them through Pi's extension loader, whose transpiled second copy of each file hid real line hits from the coverage gate. 0.4.2 failed that gate and was not published.
+
 ## 0.4.2
 
 Same code as 0.4.0. 0.4.1 failed its release check (a test pinned the package version) and was not published.
