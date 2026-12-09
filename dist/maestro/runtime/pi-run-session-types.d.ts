@@ -87,6 +87,8 @@ export type WorktreeHandoffBase = Omit<WorktreeLaunch, "workspaceId" | "paneId">
 export type PiWorktreeHandoff = WorktreeHandoff;
 /** Structural view of the adapter's actual mutable child, not a copied registry row. */
 export interface PiRunRecord {
+    /** weihung fork: set on an agy child; its parent reaches it through Herdr only. */
+    harness?: "agy";
     launchFailure?: string;
     id: string;
     name: string;
@@ -287,6 +289,8 @@ export interface DefaultRunSessionOptions {
     outcomeLedger?: boolean;
     /** Host platform for the Windows support scope; tests inject win32. */
     platform?: NodeJS.Platform;
+    /** weihung fork: the agy executable for `agy/<model>` children. Default: `agy`. */
+    agyCommand?: string;
 }
 export interface PiWorktreeHandoffInput {
     name: string;

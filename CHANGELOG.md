@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### agy children
+
+A `subagent` whose model is `agy/<model>` now runs the unmodified Antigravity CLI (`agy`) in its own Herdr pane instead of a Pi child, and its result reaches the parent as the usual `subagent_result` or `subagent_ping`.
+See [agy children](README.md#agy-children) for what the host must install, the report and question blocks, and what an agy child cannot do.
+
+- A fallback list that mixes `agy/` and Pi models is refused before launch.
+- At most two agy children run at once on a machine.
+- A message the parent sends to a running agy child through the session's `send` goes into its pane through Herdr.
+- `subagent_resume` with an agy run file continues the same agy conversation.
+
 ## 0.4.3
 
 Same features as 0.4.0. The isolated-role test now imports the child entries itself instead of loading them through Pi's extension loader, whose transpiled second copy of each file hid real line hits from the coverage gate. 0.4.2 failed that gate and was not published.

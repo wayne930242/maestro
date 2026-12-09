@@ -1,0 +1,557 @@
+import "../isolated-agent-dir.ts";
+import assert from "node:assert/strict";
+import {
+	appendFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import {
+	AgyHarnessAdapter,
+	type AgySpawnOptions,
+} from "../../maestro/adapters/agy/agy-harness-adapter.ts";
+import {
+	exitSidecarFile,
+	readAgyRunFile,
+	stopRecordFile,
+} from "../../maestro/adapters/agy/protocol.ts";
+import type { PiLaunchOperations } from "../../maestro/adapters/pi/launch-operations.ts";
+import { AcquisitionUncertainError } from "../../maestro/core/surface-provider.ts";
+import { SupervisionCoordinator } from "../../maestro/core/supervision.ts";
+import { FileWakeRegistry } from "../../maestro/core/wake.ts";
+import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
+import type { AgentHandle } from "../../maestro/core/types.ts";
+import { FakeSurfaceProvider } from "../../maestro/surfaces/fake/fake-surface-provider.ts";
+import { agyWorld, question, report, type AgyWorld } from "./agy-fixture.ts";
+
+const plan = (
+	extra: Partial<ResolvedRuntimePlan> = {},
+): ResolvedRuntimePlan => ({
+	provider: "agy",
+	modelId: "Gemini 3.8 Flash (Medium)",
+	model: "agy/Gemini 3.8 Flash (Medium)",
+	thinking: "high",
+	modelSource: "request",
+	thinkingSource: "parent",
+	...extra,
+});
+
+async function using(
+	run: (f: {
+		world: AgyWorld;
+		provider: FakeSurfaceProvider;
+		operations: PiLaunchOperations;
+		adapter: AgyHarnessAdapter;
+		scripts: { surface: string; command: string; scriptPath: string }[];
+		spawn(
+			task?: string,
+			extra?: Partial<AgySpawnOptions>,
+			env?: NodeJS.ProcessEnv,
+		): Promise<AgentHandle>;
+		finished: Promise<number | null>[];
+		slots: string;
+		env(next: NodeJS.ProcessEnv): void;
+	}) => Promise<void>,
+) {
+	const world = agyWorld();
+	const provider = new FakeSurfaceProvider();
+	const scripts: { surface: string; command: string; scriptPath: string }[] =
+		[];
+	const finished: Promise<number | null>[] = [];
+	let runEnv: NodeJS.ProcessEnv = {};
+	const operations: PiLaunchOperations = {
+		createPane: (name, cwd) => provider.createSurface({ name, cwd: cwd! }),
+		createWorktree: () => {
+			throw new Error("no worktrees");
+		},
+		waitForShellReady: async () => {},
+		runScript(surface, command, options) {
+			scripts.push({ surface, command, scriptPath: options.scriptPath });
+			finished.push(world.run(command, runEnv));
+			return options.scriptPath;
+		},
+		closePane: (pane) => provider.closeSurface(pane),
+	};
+	const supervision = new SupervisionCoordinator(
+		async () => ({
+			complete: true,
+			panes: provider
+				.listSurfaces()
+				.map((s) => ({ paneId: s.id, workspaceId: "w" })),
+		}),
+		(id) => provider.inspectSurface(id),
+		false,
+		new FileWakeRegistry(),
+	);
+	const slots = join(world.root, "slots");
+	const adapter = new AgyHarnessAdapter({
+		surface: provider,
+		operations,
+		parent: {
+			cwd: world.root,
+			sessionId: "parent",
+			sessionDir: join(world.root, "sessions"),
+		},
+		supervision,
+		slotDirectory: slots,
+	});
+	try {
+		await run({
+			world,
+			provider,
+			operations,
+			adapter,
+			scripts,
+			finished,
+			slots,
+			env(next) {
+				runEnv = next;
+			},
+			spawn(task = "do it", extra = {}, env = {}) {
+				runEnv = env;
+				return adapter.spawn({
+					name: "Agy worker",
+					task,
+					cwd: world.root,
+					sessionId: "parent",
+					role: {
+						name: "",
+						version: "1",
+						description: "",
+						systemPrompt: "ROLE BODY",
+						allowedTools: [],
+					},
+					resolvedLaunch: { runtimePlan: plan(), cwd: world.root },
+					...extra,
+				});
+			},
+		});
+	} finally {
+		await Promise.all(finished);
+		supervision.close();
+		rmSync(world.root, { recursive: true, force: true });
+	}
+}
+
+const wait = (signal = new AbortController().signal) => signal;
+
+describe("agy harness adapter", () => {
+	it("launches unmodified agy in a Herdr pane and reads the report block", async () =>
+		using(async ({ world, adapter, scripts, spawn, finished, slots }) => {
+			const handle = await spawn(
+				"Fix the bug",
+				{},
+				{
+					FAKE_AGY_REPLY: report("Fixed it; tests pass."),
+				},
+			);
+			assert.equal(handle.harness, "agy");
+			const [{ command, scriptPath }] = scripts;
+			assert.match(command, /MAESTRO_AGY_RUN='[^']+\.agy\.json'/);
+			assert.match(command, /MAESTRO_AGY_PANE='fake-surface-1'/);
+			assert.match(
+				command,
+				/'agy' -i "\$\(cat '[^']+\.md'\)" --model 'Gemini 3\.8 Flash \(Medium\)'; echo '__SUBAGENT_DONE_'\$\?'__'$/,
+			);
+			// Never a permission bypass, a system prompt or a per-turn input stream.
+			assert.doesNotMatch(
+				command,
+				/dangerously|--settings|system-prompt|stream-json|--effort/,
+			);
+			assert.match(
+				scriptPath,
+				/artifacts\/parent\/subagent-scripts\/agy-worker-.+\.sh$/,
+			);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			await Promise.all(finished);
+			assert.equal(evidence.reason, "done");
+			assert.equal(evidence.exitCode, 0);
+			assert.equal(evidence.finalMessage?.text, "Fixed it; tests pass.");
+			assert.equal(evidence.sessionRef, handle.sessionId);
+			const [launch] = world.launches();
+			assert.equal(launch.run, handle.sessionId);
+			// The brief is the first user message: protocol, then the task; no role body.
+			const brief = launch.args[launch.args.indexOf("-i") + 1];
+			assert.match(brief, /only through Herdr/);
+			assert.match(brief, /=== MAESTRO REPORT BEGIN ===/);
+			assert.match(brief, /=== MAESTRO QUESTION BEGIN ===/);
+			assert.ok(brief.endsWith("Task:\nFix the bug"));
+			assert.doesNotMatch(brief, /ROLE BODY/);
+			// The conversation is kept for a resume; the slot is free again.
+			assert.match(
+				readAgyRunFile(handle.sessionId)?.conversationId ?? "",
+				/^conv-/,
+			);
+			assert.deepEqual(readdirSync(slots), []);
+			assert.match(
+				readFileSync(world.herdrLog, "utf8"),
+				/pane report-agent --source maestro-agy --agent agy --state idle fake-surface-1/,
+			);
+			assert.equal(await adapter.getState(handle), "done");
+			assert.equal(adapter.exitCode(handle), 0);
+			// A finished child takes no steer: it is resumed instead.
+			await assert.rejects(
+				adapter.sendInput(handle, "more"),
+				/already finished; resume it with subagent_resume/,
+			);
+		}));
+
+	it("turns a question block into a help request", async () =>
+		using(async ({ adapter, spawn }) => {
+			const handle = await spawn(
+				"Pick",
+				{},
+				{
+					FAKE_AGY_REPLY: question("A or B? I recommend A."),
+				},
+			);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.reason, "ping");
+			assert.deepEqual(evidence.ping, {
+				name: "Agy worker",
+				message: "A or B? I recommend A.",
+			});
+		}));
+
+	it("passes agy's own error and an explicit effort", async () =>
+		using(async ({ adapter, spawn, scripts }) => {
+			const handle = await spawn(
+				"x",
+				{
+					resolvedLaunch: {
+						runtimePlan: plan({ thinking: "off", thinkingSource: "request" }),
+					},
+				},
+				{ FAKE_AGY_REASON: "ERROR", FAKE_AGY_ERROR: "quota exhausted" },
+			);
+			assert.match(scripts[0].command, /--effort 'none'/);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.reason, "error");
+			assert.equal(evidence.errorMessage, "quota exhausted");
+			assert.equal(evidence.errorSource, "child");
+		}));
+
+	it("falls back to the pane when the hook recorded nothing", async () =>
+		using(async ({ adapter, spawn, provider }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			provider.appendScreen(
+				handle.surfaceId!,
+				`${report("From the pane.")}\n__SUBAGENT_DONE_0__`,
+			);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.reason, "sentinel");
+			assert.equal(evidence.finalMessage?.text, "From the pane.");
+		}));
+
+	it("keeps the transcript's last message when no block was written", async () =>
+		using(async ({ adapter, spawn }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_REPLY: "plain answer" });
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.reason, "done");
+			assert.equal(evidence.finalMessage?.text, "plain answer");
+		}));
+
+	it("steers through Herdr and waits for the steer's own turn", async () =>
+		using(async ({ adapter, spawn, provider, finished, world }) => {
+			const handle = await spawn(
+				"x",
+				{},
+				{
+					FAKE_AGY_HOOK: "",
+					FAKE_AGY_REPLY: "first",
+				},
+			);
+			await Promise.all(finished);
+			await adapter.sendInput(handle, "  also\n\ncheck lint  ");
+			assert.deepEqual(provider.commands(handle.surfaceId!), [
+				"also check lint",
+			]);
+			await assert.rejects(adapter.sendInput(handle, " \n "), /nonempty/);
+			const brain = join(world.home, "brain");
+			const conversation = readdirSync(brain)[0];
+			const path = join(brain, conversation, "transcript.jsonl");
+			const run = handle.sessionId;
+			// agy's first turn ended before it took the queued steer.
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({ conversationId: conversation, transcriptPath: path }),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			const pending = adapter.awaitCompletion(handle, wait());
+			setTimeout(() => {
+				appendFileSync(
+					path,
+					`${JSON.stringify({ type: "USER_INPUT", content: "also check lint" })}\n${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("lint clean") })}\n`,
+				);
+				setTimeout(
+					() =>
+						writeFileSync(
+							exitSidecarFile(run),
+							JSON.stringify({ type: "done" }),
+						),
+					200,
+				);
+			}, 300);
+			const evidence = await pending;
+			assert.equal(evidence.finalMessage?.text, "lint clean");
+		}));
+
+	it("interrupts with Escape and cancels by closing its pane", async () =>
+		using(async ({ adapter, spawn, provider, slots }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await adapter.interrupt(handle);
+			assert.equal(handle.surfaceId, "fake-surface-1");
+			assert.equal(await adapter.confirmTerminated(handle), false);
+			assert.equal(readdirSync(slots).length, 1);
+			await adapter.kill(handle);
+			assert.equal(
+				(await provider.inspectSurface(handle.surfaceId!)).kind,
+				"missing",
+			);
+			assert.equal(await adapter.confirmTerminated(handle), true);
+			assert.deepEqual(readdirSync(slots), []);
+			assert.equal(await adapter.getState(handle), "unknown");
+			assert.equal(
+				await adapter.confirmTerminated({ ...handle, id: "other" }),
+				false,
+			);
+		}));
+
+	it("reports pane state and reads the pane", async () =>
+		using(async ({ adapter, spawn, provider, world }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			for (const [status, state] of [
+				["working", "working"],
+				["blocked", "blocked"],
+				["idle", "idle"],
+				["unknown", "unknown"],
+			] as const) {
+				provider.scriptInspection(handle.surfaceId!, {
+					kind: "present",
+					agentStatus: status,
+					observedAt: Date.now(),
+				});
+				assert.equal(await adapter.getState(handle), state);
+			}
+			assert.equal(
+				await adapter.getState({ ...handle, harness: "pi" }),
+				"unknown",
+			);
+			provider.appendScreen(handle.surfaceId!, "hello");
+			assert.match(await adapter.readOutput(handle, 2), /hello/);
+			assert.throws(
+				() => adapter.getRunningChild({ ...handle, id: "nope" }),
+				/Unknown agy child/,
+			);
+			assert.equal(
+				new AgyHarnessAdapter({
+					...adapter["options"],
+					command: join(world.root, "missing"),
+				}).isAvailable(),
+				false,
+			);
+			assert.equal(
+				new AgyHarnessAdapter({
+					...adapter["options"],
+					command: join(world.bin, "agy"),
+				}).isAvailable(),
+				true,
+			);
+			await adapter.kill(handle);
+		}));
+
+	it("resumes the recorded conversation in a new pane", async () =>
+		using(async ({ adapter, spawn, scripts, world, finished, env }) => {
+			const first = await spawn(
+				"x",
+				{},
+				{ FAKE_AGY_REPLY: question("Which?") },
+			);
+			await adapter.awaitCompletion(first, wait());
+			await Promise.all(finished);
+			env({ FAKE_AGY_REPLY: report("Done with A.") });
+			const saved = readAgyRunFile(first.sessionId)!;
+			const resumed = await adapter.resume({
+				name: "Agy worker",
+				sessionId: first.sessionId,
+				message: "Use A.",
+			});
+			assert.notEqual(resumed.id, first.id);
+			assert.match(
+				scripts[1].command,
+				new RegExp(`--conversation '${saved.conversationId}' -i`),
+			);
+			const evidence = await adapter.awaitCompletion(resumed, wait());
+			assert.equal(evidence.reason, "done");
+			assert.equal(evidence.finalMessage?.text, "Done with A.");
+			const args = world.launches()[1].args;
+			assert.match(
+				args[args.indexOf("-i") + 1],
+				/^Use A\.\n\n\(End this turn with a === MAESTRO REPORT BEGIN === or === MAESTRO QUESTION BEGIN === block/,
+			);
+			assert.equal(
+				readAgyRunFile(resumed.sessionId)?.conversationId,
+				saved.conversationId,
+			);
+		}));
+
+	it("refuses what an agy child cannot do", async () =>
+		using(async ({ adapter, spawn, world, operations, provider }) => {
+			const refusals: [Partial<AgySpawnOptions>, RegExp][] = [
+				[{ env: { A: "1" } }, /no environment overrides/],
+				[{ worktreeRequest: { branch: "b" } }, /managed worktrees/],
+				[
+					{ surface: { id: "s", runCommand() {}, readScreen: () => "" } },
+					/opens its own Herdr pane/,
+				],
+				[{ behavior: { persistent: true } }, /persistent/],
+				[{ behavior: { notify: true } }, /notices/],
+				[{ session: { mode: "fork" } }, /cannot fork/],
+				[
+					{
+						runtime: {
+							model: "agy/y",
+							thinking: "high",
+							fallbacks: [{ model: "agy/x", thinking: "high" }],
+						},
+					},
+					/owns agy fallbacks/,
+				],
+				[
+					{
+						resolvedLaunch: {
+							runtimePlan: { ...plan(), provider: "anthropic" },
+						},
+					},
+					/agy\/<model> plan/,
+				],
+			];
+			for (const [extra, pattern] of refusals)
+				await assert.rejects(spawn("x", extra), pattern);
+			await assert.rejects(
+				adapter.resume({
+					name: "r",
+					sessionId: join(world.root, "none.agy.json"),
+				}),
+				/Not an agy run file/,
+			);
+			const stale = join(world.root, "stale.agy.json");
+			writeFileSync(
+				stale,
+				JSON.stringify({
+					version: 1,
+					kind: "maestro-agy-run",
+					id: "s",
+					name: "s",
+					cwd: world.root,
+					model: "m",
+				}),
+			);
+			await assert.rejects(
+				adapter.resume({ name: "r", sessionId: stale }),
+				/recorded no conversation id/,
+			);
+			await assert.rejects(
+				adapter.resume({ name: "r", sessionId: stale, env: { A: "1" } }),
+				/environment/,
+			);
+			await assert.rejects(
+				adapter.resume({
+					name: "r",
+					sessionId: stale,
+					surface: { id: "s", runCommand() {}, readScreen: () => "" },
+				}),
+				/own Herdr pane/,
+			);
+			await assert.rejects(
+				adapter.resume({ name: "r", sessionId: stale, tools: ["read"] }),
+				/no Pi tools/,
+			);
+			const native = new AgyHarnessAdapter({
+				...adapter["options"],
+				operations: {
+					...operations,
+					nativeExecution: {
+						start: async () => "t1",
+						inspect: async () => ({ kind: "live" }),
+						terminate: async () => {},
+					},
+				},
+			});
+			await assert.rejects(
+				native.spawn({
+					name: "n",
+					task: "t",
+					cwd: world.root,
+					sessionId: "p",
+					role: {
+						name: "",
+						version: "1",
+						description: "",
+						systemPrompt: "",
+						allowedTools: [],
+					},
+					resolvedLaunch: { runtimePlan: plan() },
+				}),
+				/legacy Herdr pane/,
+			);
+			// A refused launch leaves no pane behind.
+			assert.deepEqual(provider.listSurfaces(), []);
+		}));
+
+	it("caps agy children machine-wide and frees a dead parent's slot", async () =>
+		using(async ({ adapter, spawn, slots, provider }) => {
+			mkdirSync(slots, { recursive: true });
+			writeFileSync(
+				join(slots, "slot-0.json"),
+				JSON.stringify({ pid: 2 ** 22 + 12345, run: "dead" }),
+			);
+			const one = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			const two = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await assert.rejects(
+				spawn("x", {}, { FAKE_AGY_HOOK: "" }),
+				/at most 2 children at a time on this machine; busy: .+\.agy\.json, .+\.agy\.json/,
+			);
+			assert.equal(provider.listSurfaces().length, 2);
+			await adapter.kill(one);
+			const three = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await adapter.kill(two);
+			await adapter.kill(three);
+			assert.deepEqual(readdirSync(slots), []);
+		}));
+
+	it("keeps an uncertain dispatch's owner and rolls back a failed one", async () =>
+		using(async ({ adapter, spawn, operations, provider, slots }) => {
+			operations.runScript = () => {
+				throw new AcquisitionUncertainError("timed out", {
+					kind: "command-dispatch",
+					surfaceId: "fake-surface-1",
+				});
+			};
+			const owned = await spawn("x");
+			assert.match(
+				owned.launchFailure ?? "",
+				/Launch outcome uncertain; pane fake-surface-1/,
+			);
+			await adapter.kill(owned);
+			operations.runScript = () => {
+				throw new Error("no shell");
+			};
+			await assert.rejects(spawn("x"), /no shell/);
+			assert.deepEqual(provider.listSurfaces(), []);
+			assert.deepEqual(readdirSync(slots), []);
+			operations.closePane = () => {
+				throw new Error("close refused");
+			};
+			await assert.rejects(
+				spawn("x"),
+				/no shell; rollback unconfirmed: close refused; pane retained: fake-surface-3/,
+			);
+			assert.ok(existsSync(slots));
+		}));
+});

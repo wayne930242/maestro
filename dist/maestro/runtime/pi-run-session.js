@@ -2,6 +2,8 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PiHarnessAdapter } from "../adapters/pi/pi-harness-adapter.js";
+import { AgyHarnessAdapter } from "../adapters/agy/agy-harness-adapter.js";
+import { isAgyRunFile } from "../adapters/agy/protocol.js";
 import { launchOperationsFromSurface, } from "../adapters/pi/launch-operations.js";
 import { launchPiWorktreeHandoff } from "../adapters/pi/launch.js";
 import { createWorktreeOperations, createWorktreeCleanupOperations, } from "./worktree-operations.js";
@@ -15,7 +17,7 @@ import { projectActivity } from "../core/activity.js";
 import { markCompletionDetected, markCompleted, markFailed, markDelivery, observeActivity, projectLifecycle, } from "../core/lifecycle.js";
 import { FileWakeRegistry } from "../core/wake.js";
 import { SupervisionCoordinator } from "../core/supervision.js";
-import { assertModelInScope, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, } from "../core/routing.js";
+import { AGY_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, } from "../core/routing.js";
 import { childModelScope } from "../adapters/pi/launch-command.js";
 import { loadPaneConfig } from "../core/config/pane-config.js";
 import { DelegatedMarkers } from "./delegated-marker.js";
@@ -55,6 +57,18 @@ function temporarySurfaceRelease(provider, surface) {
         await provider.closeSurface(surface);
     };
 }
+// weihung fork: agy harness. Closing an agy pane also frees its parallelism slot.
+function agySurfaceRelease(close, owner, handle) {
+    const releaseSlot = owner.slotReleaser(handle);
+    return async () => {
+        try {
+            await close();
+        }
+        finally {
+            releaseSlot();
+        }
+    };
+}
 function createDelegatedMarkers(options) {
     const transport = options.infrastructure
         ? {
@@ -72,6 +86,12 @@ function createDelegatedMarkers(options) {
 /** Host diagnostics stay host; only text the child wrote is child-error. */
 function errorProvenance(source) {
     return source === "child" ? "child-error" : "host";
+}
+// weihung fork: agy harness. The child's report or question block is its result.
+function agySummary(evidence) {
+    if (evidence?.finalMessage?.text.trim())
+        return { summary: evidence.finalMessage.text, summarySource: "child" };
+    return undefined;
 }
 // Capture only resume presentation scalars, not the child or its owning registry.
 function resumeResultReader(sessionFile, cursor, exitCode, errorMessage, errorSource) {
@@ -206,8 +226,10 @@ export function createDefaultRunSession(options, previous) {
                     state.pending.add(acquisition);
                     try {
                         const snapshot = state.options.getLaunchSnapshot();
-                        const before = getNewEntries(resumeOptions.sessionId, 0);
-                        const owner = adapter(snapshot);
+                        // weihung fork: agy harness. An agy run file resumes its conversation.
+                        const agy = isAgyRunFile(resumeOptions.sessionId);
+                        const before = agy ? [] : getNewEntries(resumeOptions.sessionId, 0);
+                        const owner = agy ? agyAdapter(snapshot) : adapter(snapshot);
                         const handle = await owner.resume(resumeOptions);
                         task.cwd = handle.cwd;
                         return acquired(task, snapshot.parent.sessionId, owner, handle, [], [], [], undefined, before.length, acquisition.suppressed);
@@ -392,8 +414,24 @@ export function createDefaultRunSession(options, previous) {
             },
         });
     }
+    // weihung fork: agy harness
+    function agyAdapter(snapshot) {
+        return new AgyHarnessAdapter({
+            surface: state.infrastructure.surfaceProvider,
+            operations: launchOperations(snapshot),
+            parent: snapshot.parent,
+            supervision: state.infrastructure.supervision,
+            slotDirectory: join(state.options.configDir, "herdr-agents", "agy-slots"),
+            command: state.options.agyCommand,
+            onObservation(child, kind) {
+                const at = Date.now();
+                observed(child, hydrate(child, at, kind));
+            },
+        });
+    }
     function acquired(task, parent, owner, handle, attempts, failures, spawned, warning, cursor, suppressed = false) {
         const child = owner.getRunningChild(handle);
+        const agy = owner instanceof AgyHarnessAdapter;
         const entry = {
             record: child,
             started: {
@@ -424,7 +462,9 @@ export function createDefaultRunSession(options, previous) {
             adapter: owner,
             persistent: child.persistent ?? false,
             closeTemporarySurface: child.ownsSurface
-                ? temporarySurfaceRelease(state.infrastructure.surfaceProvider, child.surface)
+                ? agy
+                    ? agySurfaceRelease(temporarySurfaceRelease(state.infrastructure.surfaceProvider, child.surface), owner, handle)
+                    : temporarySurfaceRelease(state.infrastructure.surfaceProvider, child.surface)
                 : undefined,
             observe: (at) => hydrate(child, at, "refresh"),
             finalize: async (result, _task, control) => {
@@ -438,7 +478,8 @@ export function createDefaultRunSession(options, previous) {
                 // transcript I/O is not retried as part of presenting that failure.
                 let all = [];
                 try {
-                    if (evidence && existsSync(child.sessionFile))
+                    // An agy run file is not a Pi transcript; its evidence carries the result.
+                    if (evidence && !agy && existsSync(child.sessionFile))
                         all = getNewEntries(child.sessionFile, 0);
                 }
                 catch (error) {
@@ -475,26 +516,27 @@ export function createDefaultRunSession(options, previous) {
                         plan.runtimeMismatch = `Resolved model ${plan.model} but child reported ${model}`;
                     child.runtimePlan = plan;
                 }
-                const { summary, summarySource } = evidence
-                    ? (findLastAssistantSummary(cursor === undefined ? all : all.slice(cursor)) ?? {
-                        summary: evidence.errorMessage
-                            ? `Subagent error: ${evidence.errorMessage}`
-                            : exitCode === 0
-                                ? cursor === undefined
-                                    ? "Sub-agent exited without output"
-                                    : "Resumed session exited without new output"
-                                : `${cursor === undefined ? "Sub-agent" : "Resumed session"} exited with code ${exitCode}${evidence.exitOutput ? ` before its session started. Last output:\n${evidence.exitOutput}` : ""}`,
-                        // Only a child-written sidecar error is child provenance.
-                        summarySource: evidence.errorMessage
-                            ? errorProvenance(evidence.errorSource)
-                            : "host",
-                    })
-                    : {
-                        summary: result.outcome === "killed"
-                            ? "Subagent cancelled."
-                            : `Subagent error: ${result.error}`,
-                        summarySource: "host",
-                    };
+                const { summary, summarySource } = (agy && agySummary(evidence)) ||
+                    (evidence
+                        ? (findLastAssistantSummary(cursor === undefined ? all : all.slice(cursor)) ?? {
+                            summary: evidence.errorMessage
+                                ? `Subagent error: ${evidence.errorMessage}`
+                                : exitCode === 0
+                                    ? cursor === undefined
+                                        ? "Sub-agent exited without output"
+                                        : "Resumed session exited without new output"
+                                    : `${cursor === undefined ? "Sub-agent" : "Resumed session"} exited with code ${exitCode}${evidence.exitOutput ? ` before its session started. Last output:\n${evidence.exitOutput}` : ""}`,
+                            // Only a child-written sidecar error is child provenance.
+                            summarySource: evidence.errorMessage
+                                ? errorProvenance(evidence.errorSource)
+                                : "host",
+                        })
+                        : {
+                            summary: result.outcome === "killed"
+                                ? "Subagent cancelled."
+                                : `Subagent error: ${result.error}`,
+                            summarySource: "host",
+                        });
                 let worktree = child.worktree
                     ? await state.worktreeOperations.captureWorktreeHandoff(child.worktree)
                     : undefined;
@@ -604,7 +646,15 @@ export function createDefaultRunSession(options, previous) {
                         outcome: ledgerOutcome(result, evidence, exitCode, cancelledInCheck),
                         accept,
                     });
-                if (cursor !== undefined)
+                if (cursor !== undefined && agy) {
+                    const sessionFile = child.sessionFile;
+                    entry.readResumeResult = () => ({
+                        summary,
+                        summarySource,
+                        sessionFile,
+                    });
+                }
+                else if (cursor !== undefined)
                     entry.readResumeResult = resumeResultReader(child.sessionFile, cursor, exitCode, evidence?.errorMessage, evidence?.errorSource);
                 if (cursor === undefined) {
                     entry.completed.fallbackAttempts = attempts;
@@ -617,6 +667,8 @@ export function createDefaultRunSession(options, previous) {
         };
     }
     function prepare(input, snapshot) {
+        // weihung fork: agy harness. Refused before the kernel reserves the run.
+        assertSingleHarness(input.plans);
         const item = input.task.item;
         if (item !== undefined &&
             (!isString(item) || !WORK_ITEM_PATTERN.test(item)))
@@ -657,9 +709,14 @@ export function createDefaultRunSession(options, previous) {
                     // A candidate was authorized at planning time; the scope may have
                     // changed since. Re-check it against this attempt's snapshot, which
                     // prepareAttempt rebuilds from the live parent for every attempt.
-                    assertModelInScope(plan.model, current.snapshot.modelRegistry);
+                    // weihung fork: agy harness. agy models are outside Pi's model scope.
+                    const agy = plan.provider === AGY_PROVIDER;
+                    if (!agy)
+                        assertModelInScope(plan.model, current.snapshot.modelRegistry);
                     parent ??= current.snapshot.parent.sessionId;
-                    const owner = adapter(current.snapshot);
+                    const owner = agy
+                        ? agyAdapter(current.snapshot)
+                        : adapter(current.snapshot);
                     spawning = true;
                     const handle = await owner.spawn({
                         acquisitionSignal: cancelled,
@@ -801,6 +858,10 @@ export function createDefaultRunSession(options, previous) {
             return state.options.persistent.stop(record(id), timeoutMs, io);
         },
         async send(id, text) {
+            // weihung fork: agy harness. A message to an agy child goes through
+            // Herdr into its pane, whichever tool the parent used.
+            if (record(id).harness === "agy")
+                return state.kernel.send(id, text);
             const ack = await facade.sendPersistent(id, text);
             if ("error" in ack)
                 throw new Error(ack.error);
@@ -819,6 +880,13 @@ export function createDefaultRunSession(options, previous) {
             catch {
                 /* unavailable */
             }
+            // weihung fork: agy harness. Its run file is no Pi transcript to classify.
+            if (r.harness === "agy")
+                return {
+                    classification: "generic-no-progress",
+                    lastEntryKind: "other",
+                    updatedAt,
+                };
             return { ...inspectNoProgressSessionTail(r.sessionFile), updatedAt };
         },
         diagnostics: () => state.infrastructure.supervision.diagnostics(),

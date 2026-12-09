@@ -5,6 +5,26 @@
 	"entries": [
 		{
 			"kind": "new",
+			"destination": "maestro/adapters/agy/agy-harness-adapter.ts",
+			"reason": "weihung fork: agy harness adapter: unmodified Antigravity CLI in a Herdr pane, fixed report/question blocks, Stop-hook completion."
+		},
+		{
+			"kind": "new",
+			"destination": "maestro/adapters/agy/protocol.ts",
+			"reason": "weihung fork: agy harness protocol: run file, hook records, report/question blocks, transcript reading, brief."
+		},
+		{
+			"kind": "new",
+			"destination": "maestro/adapters/agy/slots.ts",
+			"reason": "weihung fork: machine-wide cap on concurrent agy children."
+		},
+		{
+			"kind": "new",
+			"destination": "maestro/adapters/agy/stop-hook.ts",
+			"reason": "weihung fork: agy Stop/SessionStart hook the host installs; acts only under MAESTRO_AGY_RUN."
+		},
+		{
+			"kind": "new",
 			"destination": "maestro/build-info.ts",
 			"reason": "weihung fork (14009f0): the loaded build's version and root, exported from ./pi for host load stamps."
 		},
@@ -665,8 +685,8 @@
 			"blob": "38ce85d8dfcc8bdb09efda9cca40c755a23f8eaf",
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session-types.ts",
 			"owned_change": {
-				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking",
-				"blob": "8d72a372d7b6eac9e110647aceaafe0c327f19b3"
+				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option.",
+				"blob": "5e4eefcc364e596ab1b31503fe8b114d0721dccd"
 			}
 		},
 		{
@@ -677,8 +697,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22).",
-				"blob": "288fa8c55d81f4fc388624837901b5405c58f88c"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr.",
+				"blob": "427c2b64d800905bb16b03539db465475ca60b5d"
 			}
 		},
 		{
@@ -873,7 +893,11 @@
 			"source": "pi-extension/subagents/state.ts",
 			"destination": "pi-extension/subagents/state.ts",
 			"blob": "f77f4a5c79cf1bb410db68fbcc78dfa1d9acbe11",
-			"archive": "provenance/upstream/pi-extension/subagents/state.ts"
+			"archive": "provenance/upstream/pi-extension/subagents/state.ts",
+			"owned_change": {
+				"reason": "weihung fork: RunningSubagent.harness marks an agy child for hosts that route messages.",
+				"blob": "6e05b6badcdf21f08e8dedc7775eca3df7ea3dee"
+			}
 		},
 		{
 			"kind": "copy",

@@ -1,0 +1,1 @@
+{"version":3,"file":"stop-hook.d.ts","sourceRoot":"","sources":["../../../../maestro/adapters/agy/stop-hook.ts"],"names":[],"mappings":";AA2BA,MAAM,WAAW,WAAW;IAC3B,gEAAgE;IAChE,WAAW,CAAC,CAAC,IAAI,EAAE,MAAM,EAAE,KAAK,EAAE,MAAM,GAAG,IAAI,CAAC;CAChD;AAsBD;;;GAGG;AACH,wBAAgB,UAAU,CACzB,KAAK,EAAE,MAAM,EACb,GAAG,EAAE,MAAM,CAAC,UAAU,EACtB,IAAI,GAAE,WAA+C,GACnD,MAAM,CAqDR"}

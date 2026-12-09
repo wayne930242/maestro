@@ -49,6 +49,8 @@ export interface SubagentResult {
  * State for a launched (but not yet completed) subagent.
  */
 export interface RunningSubagent {
+    /** weihung fork: an agy child; send it messages with the session's `send`, which goes through Herdr. */
+    harness?: "agy";
     id: string;
     name: string;
     task: string;

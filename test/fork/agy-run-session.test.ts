@@ -1,0 +1,189 @@
+import "../isolated-agent-dir.ts";
+import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { test } from "node:test";
+import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
+import type { PiLaunchInput } from "../../maestro/runtime/pi-run-session-types.ts";
+import { createDelivery } from "../../pi-extension/subagents/delivery.ts";
+import type {
+	SubagentPingDetails,
+	SubagentResultDetails,
+} from "../../pi-extension/subagents/presentation.ts";
+import { createMockExtensionApi } from "../helpers/mock-extension-api.ts";
+import { agyWorld, question, report } from "./agy-fixture.ts";
+import { fixture } from "./pi-run-session-fixture.ts";
+
+// A subagent whose model is agy/<model> runs native agy in a Herdr pane, and its
+// result reaches the parent as the same subagent_result / subagent_ping message.
+
+type Fixture = Parameters<Parameters<typeof fixture>[0]>[0];
+
+const agyPlan: ResolvedRuntimePlan = {
+	provider: "agy",
+	modelId: "gemini-pro",
+	model: "agy/gemini-pro",
+	thinking: "high",
+	modelSource: "request",
+	thinkingSource: "parent",
+	requestedModel: "agy/gemini-pro",
+};
+
+function agyRuns(f: Fixture) {
+	const world = agyWorld();
+	let env: NodeJS.ProcessEnv = {};
+	const finished: Promise<unknown>[] = [];
+	const runScript = f.operations.runScript;
+	f.operations.runScript = (surface, command, options) => {
+		if (command.includes("MAESTRO_AGY_RUN="))
+			finished.push(world.run(command, env));
+		return runScript(surface, command, options);
+	};
+	// A scoped Pi session: agy models are outside Pi's model scope.
+	const snapshot = f.options.getLaunchSnapshot;
+	f.options.getLaunchSnapshot = () => {
+		const live = snapshot();
+		return {
+			...live,
+			modelRegistry: { ...live.modelRegistry, scope: ["test/one"] },
+		};
+	};
+	const { api, sentMessages } = createMockExtensionApi();
+	f.options.hooks.onSettled = createDelivery({
+		runtime: {
+			pi: api,
+			liveApi: api,
+			runningSubagents: new Map(),
+			session: f.session,
+		},
+		updateWidget() {},
+		startPersistentStopTimeout() {},
+	}).deliverPiCompletion;
+	const sent: {
+		message: {
+			customType: string;
+			content: string;
+			details: SubagentResultDetails & SubagentPingDetails;
+		};
+	}[] = sentMessages;
+	return {
+		world,
+		sent,
+		env(next: NodeJS.ProcessEnv) {
+			env = next;
+		},
+		input(id = "agy"): PiLaunchInput {
+			const input = f.input(id);
+			return { ...input, plans: [agyPlan] };
+		},
+		async close() {
+			await Promise.all(finished);
+			rmSync(world.root, { recursive: true, force: true });
+		},
+	};
+}
+
+test("an agy/<model> run delivers its report block as the child's result", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			agy.env({ FAKE_AGY_REPLY: report("Implemented; tests green.") });
+			const input = agy.input();
+			const handle = await f.session.spawnPi(input);
+			assert.equal(handle.harness, "agy");
+			const record = f.latest()!;
+			assert.equal(record.harness, "agy");
+			assert.equal(f.session.getRecord(input.task.id), record);
+			assert.match(f.commands[0], /'agy' -i .* --model 'gemini-pro';/);
+			await f.session.supervise(handle, input.task);
+			assert.equal(agy.sent.length, 1);
+			const { customType, details, content } = agy.sent[0].message;
+			assert.equal(customType, "subagent_result");
+			assert.match(content, /Implemented; tests green\./);
+			assert.equal(details.id, handle.id);
+			assert.equal(details.exitCode, 0);
+			assert.match(details.sessionFile ?? "", /\.agy\.json$/);
+			assert.equal(details.runtimePlan?.model, "agy/gemini-pro");
+			assert.deepEqual(
+				details.attempts?.map((a) => a.model),
+				["agy/gemini-pro"],
+			);
+		} finally {
+			await agy.close();
+		}
+	}));
+
+test("a question block asks the parent; resume carries the answer to the same conversation", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			agy.env({
+				FAKE_AGY_REPLY: question("Rename or keep? I recommend keep."),
+			});
+			const input = agy.input();
+			const handle = await f.session.spawnPi(input);
+			await f.session.supervise(handle, input.task);
+			const ping = agy.sent[0].message;
+			assert.equal(ping.customType, "subagent_ping");
+			assert.equal(ping.details.message, "Rename or keep? I recommend keep.");
+			assert.match(ping.details.sessionFile, /\.agy\.json$/);
+			agy.env({ FAKE_AGY_REPLY: report("Kept it.") });
+			const resumed = await f.session.resumePi({
+				taskId: "resume",
+				name: "child",
+				sessionPath: ping.details.sessionFile,
+				message: "Keep it.",
+			});
+			assert.equal(resumed.harness, "agy");
+			assert.match(f.commands[1], /--conversation 'conv-\d+' -i /);
+			await f.session.supervise(resumed, f.session.getTask("resume")!);
+			const result = agy.sent[1].message;
+			assert.equal(result.customType, "subagent_result");
+			assert.match(result.content, /Kept it\./);
+			assert.equal(result.details.sessionFile, resumed.sessionId);
+		} finally {
+			await agy.close();
+		}
+	}));
+
+test("a message to a running agy child goes through Herdr into its pane", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			agy.env({ FAKE_AGY_HOOK: "" });
+			const input = agy.input();
+			const handle = await f.session.spawnPi(input);
+			void f.session.supervise(handle, input.task);
+			await f.session.send(input.task.id, "Also run lint.\nThen report.");
+			assert.deepEqual(f.provider.commands(handle.surfaceId!), [
+				"Also run lint. Then report.",
+			]);
+			const progress = f.session.inspectProgress(input.task.id);
+			assert.equal(progress.classification, "generic-no-progress");
+			assert.ok(Number.isFinite(progress.updatedAt));
+			const cancel = await f.session.cancel(input.task.id);
+			assert.equal(cancel.status, "confirmed");
+			assert.equal(
+				(await f.provider.inspectSurface(handle.surfaceId!)).kind,
+				"missing",
+			);
+		} finally {
+			await agy.close();
+		}
+	}));
+
+test("a run cannot fall back between agy and Pi models", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			const input = agy.input();
+			input.plans = [agyPlan, f.input().plans[0]];
+			await assert.rejects(
+				f.session.spawnPi(input),
+				/mixes agy and pi models: agy\/gemini-pro, test\/one/,
+			);
+			assert.deepEqual(f.provider.listSurfaces(), []);
+			assert.deepEqual(f.commands, []);
+		} finally {
+			await agy.close();
+		}
+	}));

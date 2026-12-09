@@ -278,6 +278,26 @@
 			"import": "./dist/maestro/runtime/worktree-operations.js",
 			"default": "./dist/maestro/runtime/worktree-operations.js"
 		},
+		"./adapters/agy/agy-harness-adapter": {
+			"types": "./dist/maestro/adapters/agy/agy-harness-adapter.d.ts",
+			"import": "./dist/maestro/adapters/agy/agy-harness-adapter.js",
+			"default": "./dist/maestro/adapters/agy/agy-harness-adapter.js"
+		},
+		"./adapters/agy/protocol": {
+			"types": "./dist/maestro/adapters/agy/protocol.d.ts",
+			"import": "./dist/maestro/adapters/agy/protocol.js",
+			"default": "./dist/maestro/adapters/agy/protocol.js"
+		},
+		"./adapters/agy/slots": {
+			"types": "./dist/maestro/adapters/agy/slots.d.ts",
+			"import": "./dist/maestro/adapters/agy/slots.js",
+			"default": "./dist/maestro/adapters/agy/slots.js"
+		},
+		"./adapters/agy/stop-hook": {
+			"types": "./dist/maestro/adapters/agy/stop-hook.d.ts",
+			"import": "./dist/maestro/adapters/agy/stop-hook.js",
+			"default": "./dist/maestro/adapters/agy/stop-hook.js"
+		},
 		"./adapters/pi/accept-groups": {
 			"types": "./dist/maestro/adapters/pi/accept-groups.d.ts",
 			"import": "./dist/maestro/adapters/pi/accept-groups.js",
