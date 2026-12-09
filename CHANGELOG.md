@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Isolated roles no longer send the user memory block from `@pify/memory` to the model, in requests or in compaction summaries.
-- Children no longer wait on `@pify/memory`'s project-memory consent dialog: each launch and resume sets `PIFY_TRUST_PROJECT` from the consent already recorded for the child's working directory.
+- Children no longer wait on `@pify/memory`'s project-memory consent dialog: each launch and resume sets `PIFY_TRUST_PROJECT` from the consent already recorded for the child's working directory (empty when the project's memory was approved, `0` otherwise).
   See [Project memory in children](README.md#project-memory-in-children).
 
 ## 0.3.0

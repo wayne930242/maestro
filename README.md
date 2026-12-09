@@ -104,7 +104,10 @@ Isolation does not restrict filesystem access.
 ## Project memory in children
 
 `@pify/memory` asks before loading a project's own memory file, and a child has nobody to answer.
-Every fresh or resumed child therefore gets `PIFY_TRUST_PROJECT` set from the consent the user already gave in `<agent dir>/pify-project-consent.json` for the child's working directory: `1` when the project's memory was approved, `0` otherwise, so a child never asks and never loads unapproved project memory.
+Every fresh or resumed child therefore gets `PIFY_TRUST_PROJECT` set from the consent the user already gave in `<agent dir>/pify-project-consent.json` for the child's working directory, so a child never asks about project memory and never loads unapproved project memory.
+When the project's memory was approved, the variable is set empty, which `@pify` treats as unset: the remembered answers decide, each for its own kind of file.
+Otherwise it is `0`, which also refuses the project's other `@pify` files in that child, such as the agent definitions `@pify/subagent` and `@pify/swarm` load.
+A value left in the pane's shell never reaches the child.
 Maestro reads the consent file but never writes it, and Pi's own project-trust refusal still wins.
 A worktree handoff, which the user drives, is left to ask as usual.
 

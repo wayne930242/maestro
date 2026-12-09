@@ -1,8 +1,9 @@
 /**
- * @pify/memory's switch for loading a project's own memory file. Its
- * `decideConsent` ranks it above the remembered verdict and below Pi's own
- * project-trust refusal, so it can refuse a project or allow one Pi trusts,
- * never widen Pi's refusal.
+ * The @pify suite's switch for project-supplied files, read by every @pify
+ * consent kind (memory, and agent definitions in @pify/subagent and
+ * @pify/swarm). `decideConsent` ranks a set value above the remembered
+ * verdict and below Pi's own project-trust refusal; an empty value counts
+ * as unset.
  */
 export declare const PIFY_TRUST_PROJECT_ENV = "PIFY_TRUST_PROJECT";
 /** Where @pify packages record per-project answers, in Pi's agent directory. */
@@ -23,8 +24,10 @@ export declare function childAgentDir(exported: string | undefined): string;
 /**
  * Nobody watches a child to answer @pify/memory's consent dialog, which would
  * block its startup. Always set, from the child's agent directory and cwd, so
- * the child loads a project memory the user approved and refuses every other
- * one without asking; a value left in the pane's shell never decides.
+ * a value left in the pane's shell never decides. Approved memory sets it
+ * empty, leaving each consent kind to its own remembered verdict instead of
+ * approving all of them; otherwise `0` refuses the memory without asking, and
+ * with it every other @pify project file in that child.
  */
 export declare function projectMemoryTrustAssignment(agentDir: string, cwd: string): string;
 //# sourceMappingURL=project-memory-consent.d.ts.map

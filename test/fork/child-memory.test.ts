@@ -230,7 +230,7 @@ test("only a remembered memory consent for the child's cwd trusts its project", 
 			);
 			assert.equal(
 				projectMemoryTrustAssignment(dirs.agentDir, dirs.cwd),
-				`PIFY_TRUST_PROJECT=${expected ? "1" : "0"}`,
+				`PIFY_TRUST_PROJECT=${expected ? "" : "0"}`,
 				label,
 			);
 		});
@@ -274,15 +274,29 @@ test("the consent lookup matches @pify/memory's readConsent for every cwd spelli
 			);
 });
 
-test("the child's environment never lets pify ask, and never widens pi's refusal", () => {
+/** The value the child's launch assigns, as pify's envConsent reads it. */
+function childEnvOverride(memory: boolean | undefined): boolean | undefined {
+	let value = "";
+	withConsentRoot((dirs) => {
+		if (memory !== undefined)
+			dirs.write(
+				JSON.stringify({ [dirs.cwd.toLowerCase()]: { memory, agents: true } }),
+			);
+		const assignment = projectMemoryTrustAssignment(dirs.agentDir, dirs.cwd);
+		assert.match(assignment, /^PIFY_TRUST_PROJECT=/);
+		value = assignment.slice("PIFY_TRUST_PROJECT=".length);
+	});
+	return envConsent({ PIFY_TRUST_PROJECT: value });
+}
+
+test("the child's environment never lets pify ask about memory, and never widens pi's refusal", () => {
 	for (const remembered of [true, false, undefined])
 		for (const projectTrusted of [true, false]) {
-			const value = remembered === true ? "1" : "0";
 			const verdict = decideConsent({
 				projectTrusted,
 				remembered,
 				hasUI: true,
-				envOverride: envConsent({ PIFY_TRUST_PROJECT: value }),
+				envOverride: childEnvOverride(remembered),
 			});
 			assert.equal(
 				verdict,
@@ -290,6 +304,32 @@ test("the child's environment never lets pify ask, and never widens pi's refusal
 				`remembered=${remembered} trusted=${projectTrusted}`,
 			);
 		}
+});
+
+test("a memory consent leaves other pify consent kinds to their own verdicts", () => {
+	const envOverride = childEnvOverride(true);
+	assert.equal(envOverride, undefined);
+	for (const agents of [true, false])
+		assert.equal(
+			decideConsent({
+				projectTrusted: true,
+				remembered: agents,
+				hasUI: true,
+				envOverride,
+			}),
+			agents ? "allow" : "refuse",
+			`agents=${agents}`,
+		);
+	// Unconsented memory refuses every kind: the accepted narrowing.
+	assert.equal(
+		decideConsent({
+			projectTrusted: true,
+			remembered: true,
+			hasUI: true,
+			envOverride: childEnvOverride(false),
+		}),
+		"refuse",
+	);
 });
 
 test("a symlinked child cwd is looked up by the physical path Pi reports", () => {
@@ -302,7 +342,7 @@ test("a symlinked child cwd is looked up by the physical path Pi reports", () =>
 });
 
 for (const consented of [true, false]) {
-	test(`fresh and resumed children get PIFY_TRUST_PROJECT=${consented ? 1 : 0}`, (t) =>
+	test(`fresh and resumed children get PIFY_TRUST_PROJECT=${consented ? "(empty)" : 0}`, (t) =>
 		usingFixture(async (f) => {
 			const previous = process.env.PIFY_TRUST_PROJECT;
 			// A value left in the parent's shell must not decide for the child.
@@ -335,10 +375,10 @@ for (const consented of [true, false]) {
 			assert.equal(commands.length, 2);
 			for (const command of commands) {
 				const values = Array.from(
-					command.matchAll(/(?:^| )PIFY_TRUST_PROJECT=(\S+)/g),
+					command.matchAll(/(?:^| )PIFY_TRUST_PROJECT=(\S*)/g),
 					(m) => m[1],
 				);
-				assert.deepEqual(values, [consented ? "1" : "0"], command);
+				assert.deepEqual(values, [consented ? "" : "0"], command);
 			}
 		}));
 }
