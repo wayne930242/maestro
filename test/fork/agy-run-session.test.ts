@@ -155,7 +155,7 @@ test("a message to a running agy child goes through Herdr into its pane", () =>
 			void f.session.supervise(handle, input.task);
 			await f.session.send(input.task.id, "Also run lint.\nThen report.");
 			assert.deepEqual(f.provider.commands(handle.surfaceId!), [
-				"Also run lint. Then report.",
+				"Parent: Also run lint. Then report.",
 			]);
 			const progress = f.session.inspectProgress(input.task.id);
 			assert.equal(progress.classification, "generic-no-progress");

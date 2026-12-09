@@ -87,32 +87,54 @@ export function readAgyRecord(path) {
         ...(error && { error }),
     };
 }
+/** The brief's example block bodies: never a child's answer. */
+export const REPORT_PLACEHOLDER = "<what you changed and why, what you checked and what you saw, what is left>";
+export const QUESTION_PLACEHOLDER = "<one question, the options you see, and your recommendation>";
+/** Every message the parent types into an agy pane starts with this. */
+export const PARENT_LEAD = "Parent: ";
 /**
  * The last complete report or question block in a message; a block the
- * child left unterminated does not count.
+ * child left unterminated, or the brief's example, does not count.
  */
 export function parseAgyFinal(message) {
     let best = { kind: "none" };
     let at = -1;
-    for (const [kind, begin, end] of [
-        ["report", REPORT_BEGIN, REPORT_END],
-        ["question", QUESTION_BEGIN, QUESTION_END],
+    for (const [kind, begin, end, placeholder] of [
+        ["report", REPORT_BEGIN, REPORT_END, REPORT_PLACEHOLDER],
+        ["question", QUESTION_BEGIN, QUESTION_END, QUESTION_PLACEHOLDER],
     ]) {
-        const start = message.lastIndexOf(begin);
-        if (start < 0 || start < at)
-            continue;
-        const stop = message.indexOf(end, start + begin.length);
-        if (stop < 0)
-            continue;
-        at = start;
-        best = { kind, body: message.slice(start + begin.length, stop).trim() };
+        for (let from = message.length; from >= 0;) {
+            const start = message.lastIndexOf(begin, from);
+            if (start < 0 || start < at)
+                break;
+            from = start - 1;
+            const stop = message.indexOf(end, start + begin.length);
+            if (stop < 0)
+                continue;
+            const body = message.slice(start + begin.length, stop).trim();
+            if (body === placeholder)
+                continue;
+            at = start;
+            best = { kind, body };
+            break;
+        }
     }
     return best;
 }
 /**
+ * A block shown in the pane counts only after the last text the parent typed
+ * (the brief's task or a message): an earlier turn's block is not this
+ * turn's answer.
+ */
+export function parsePaneFinal(screen, lastSent) {
+    const cut = lastSent ? screen.lastIndexOf(lastSent) : -1;
+    return parseAgyFinal(cut < 0 ? screen : screen.slice(cut + (lastSent?.length ?? 0)));
+}
+/**
  * agy's transcript is JSONL with `type` USER_INPUT / PLANNER_RESPONSE steps.
- * The final message is the last PLANNER_RESPONSE with content after the last
- * USER_INPUT: an earlier turn's answer never stands in for the latest one.
+ * The final message is the last PLANNER_RESPONSE with content and no tool
+ * calls after the last USER_INPUT: an earlier turn's answer never stands in
+ * for the latest one.
  */
 export function readAgyTranscript(path) {
     let lines;
@@ -138,11 +160,15 @@ export function readAgyTranscript(path) {
             continue;
         }
         const content = textField(step.content);
+        // A response that calls tools narrates a step; only one without is a reply.
+        const callsTools = Array.isArray(step.tool_calls) && step.tool_calls.length > 0;
         if (step.type === "USER_INPUT") {
             userInputs++;
             finalText = undefined;
         }
-        else if (step.type === "PLANNER_RESPONSE" && content?.trim())
+        else if (step.type === "PLANNER_RESPONSE" &&
+            !callsTools &&
+            content?.trim())
             finalText = content;
     }
     return finalText === undefined ? { userInputs } : { finalText, userInputs };
@@ -152,16 +178,17 @@ export function buildAgyBrief(input) {
     return [
         `You are running as a subagent named ${JSON.stringify(input.name)} (run ${input.id}) for a parent agent.`,
         "Your parent talks to you only through Herdr, the terminal multiplexer this pane runs in: its messages arrive typed into this pane as new user messages, and it reads your final message from this pane when your turn ends. Do not try to reach it any other way; it does not see your tool calls.",
+        `Messages from your parent start with ${JSON.stringify(PARENT_LEAD)}.`,
         "End every turn with exactly one of these blocks as the last part of your final message.",
         "",
         "When the task is done, or you cannot finish it:",
         REPORT_BEGIN,
-        "<what you changed and why, what you checked and what you saw, what is left>",
+        REPORT_PLACEHOLDER,
         REPORT_END,
         "",
         "When you need your parent's decision before you can go on:",
         QUESTION_BEGIN,
-        "<one question, the options you see, and your recommendation>",
+        QUESTION_PLACEHOLDER,
         QUESTION_END,
         "After a question, end your turn; the answer arrives in this pane.",
         "",
@@ -169,12 +196,17 @@ export function buildAgyBrief(input) {
         input.task,
     ].join("\n");
 }
-/** Herdr types a steer as one line: a newline would submit part of it early. */
+/**
+ * Herdr types a message as one line after the fixed lead: a newline would
+ * submit part of it early, a leading `/` or `!` would be an agy command, and
+ * a control character would be a key press. Empty when nothing is left.
+ */
 export function flattenSteer(message) {
-    return message
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .join(" ");
+    const body = message
+        // oxlint-disable-next-line no-control-regex -- control characters are exactly what is folded.
+        .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    return body ? `${PARENT_LEAD}${body}` : "";
 }
 //# sourceMappingURL=protocol.js.map

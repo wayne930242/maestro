@@ -10,7 +10,10 @@ See [agy children](README.md#agy-children) for what the host must install, the r
 - A fallback list that mixes `agy/` and Pi models is refused before launch.
 - At most two agy children run at once on a machine.
 - A message the parent sends to a running agy child through the session's `send` goes into its pane through Herdr.
-- `subagent_resume` with an agy run file continues the same agy conversation.
+- `subagent_resume` with an agy run file and a message continues the same agy conversation.
+- Messages to an agy child start with `Parent: `, are folded to one line without control characters, and are not typed while its pane waits on agy's own prompt.
+- Only the root conversation's Stop ends an agy run; a stop at an agy limit is an error result.
+- The required Stop hook also runs when installed through a symlinked path.
 
 ## 0.4.3
 

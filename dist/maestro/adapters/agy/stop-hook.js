@@ -11,8 +11,7 @@
 // It acts only in an agy that Maestro launched (MAESTRO_AGY_RUN set). It reads
 // only the hook payload agy sends: never agy's login, tokens or settings.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isRecord } from "../../core/config/type-guards.js";
 import { AGY_PANE_ENV, AGY_RUN_ENV, exitSidecarFile, sessionRecordFile, stopRecordFile, textField, writeJsonAtomic, } from "./protocol.js";
@@ -30,6 +29,13 @@ function herdrReportState(pane, state) {
     ], { stdio: "ignore", timeout: 3_000 });
 }
 const field = (payload, key) => textField(payload[key]);
+/** Stops at a limit: agy quit before the task said it was done. */
+const LIMIT_STOPS = new Set([
+    "MAX_INVOCATIONS",
+    "MAX_TOKEN_BUDGET_EXCEEDED",
+    "MAX_FORCED_INVOCATIONS",
+    "TERMINAL_CUSTOM_HOOK",
+]);
 /**
  * Handle one hook invocation; returns the JSON agy reads from stdout. `{}`
  * lets agy stop as it would have: the hook never keeps it going.
@@ -56,6 +62,11 @@ export function runAgyHook(input, env, deps = { reportState: herdrReportState })
             transcriptPath: field(payload, "transcriptPath"),
         }),
     };
+    // One of agy's own subagents (browser, workflows) also runs this hook with
+    // the same environment; only the root conversation speaks for the run.
+    const root = field(payload, "rootConversationId");
+    if (root && root !== field(payload, "conversationId"))
+        return "{}";
     const event = field(payload, "hookEventName") ?? "Stop";
     if (event === "SessionStart") {
         writeJsonAtomic(sessionRecordFile(run), record);
@@ -79,7 +90,12 @@ export function runAgyHook(input, env, deps = { reportState: herdrReportState })
                 type: "error",
                 errorMessage: error ?? "agy stopped with terminationReason ERROR",
             }
-            : { type: "done" });
+            : reason && LIMIT_STOPS.has(reason)
+                ? {
+                    type: "error",
+                    errorMessage: `agy stopped at ${reason}; the task may be unfinished`,
+                }
+                : { type: "done" });
     const pane = env[AGY_PANE_ENV];
     if (pane)
         try {
@@ -90,8 +106,18 @@ export function runAgyHook(input, env, deps = { reportState: herdrReportState })
         }
     return "{}";
 }
-if (process.argv[1] &&
-    resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** Whether this module is the script node ran, through any symlink in its path. */
+function isMain(argv1) {
+    if (!argv1)
+        return false;
+    try {
+        return realpathSync(argv1) === realpathSync(fileURLToPath(import.meta.url));
+    }
+    catch {
+        return false;
+    }
+}
+if (isMain(process.argv[1])) {
     let output = "{}";
     try {
         output = runAgyHook(readFileSync(0, "utf8"), process.env);

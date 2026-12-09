@@ -2,6 +2,7 @@
 // keeps its parallelism low: at most AGY_MAX_CHILDREN children machine-wide,
 // whichever parent Pi launched them.
 import {
+	linkSync,
 	mkdirSync,
 	readFileSync,
 	renameSync,
@@ -82,16 +83,30 @@ export function acquireAgySlot(
 				if (errorCode(error) !== "EEXIST") throw error;
 				const owner = holder(file);
 				if (owner && !alive(owner.pid)) {
-					// Rename, not remove: of two parents freeing one stale slot, only
-					// one moves it, and neither deletes a claim made meanwhile.
+					// Move the stale claim aside, then check that what moved is the
+					// dead owner just read: another parent may have freed and retaken
+					// the slot in between. A live claim moved by mistake goes back
+					// (a hard link fails if the slot was taken again meanwhile), and
+					// the slot counts as held.
 					const stale = `${file}.stale-${pid}`;
 					try {
 						renameSync(file, stale);
-						rmSync(stale, { force: true });
 					} catch {
-						/* another parent freed it first; try to claim it */
+						continue; // another parent moved it first; try to claim it
 					}
-					continue;
+					const moved = holder(stale);
+					if (moved?.pid === owner.pid && moved.run === owner.run) {
+						rmSync(stale, { force: true });
+						continue;
+					}
+					try {
+						linkSync(stale, file);
+					} catch {
+						/* retaken meanwhile: that claim stands */
+					}
+					rmSync(stale, { force: true });
+					held.push(moved?.run ?? file);
+					break;
 				}
 				held.push(owner?.run ?? file);
 				break;

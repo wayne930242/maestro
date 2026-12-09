@@ -10,6 +10,7 @@
 // its first user message), and at most AGY_MAX_CHILDREN run at once.
 import { randomUUID } from "node:crypto";
 import { accessSync, constants, mkdirSync, statSync, utimesSync, writeFileSync, } from "node:fs";
+import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { isAcquisitionUncertainError } from "../../core/surface-provider.js";
 import { createLifecycle, markCompletionDetected, markInterruptRequested, observePaneInspection, } from "../../core/lifecycle.js";
@@ -17,7 +18,8 @@ import { AGY_PROVIDER, agyEffort, } from "../../core/routing.js";
 import { shellQuote } from "../../core/shell.js";
 import { safeName, shellComment, timestampForFile, } from "../pi/launch-command.js";
 import { waitForCompletion } from "../pi/completion.js";
-import { AGY_PANE_ENV, AGY_RUN_ENV, QUESTION_BEGIN, REPORT_BEGIN, buildAgyBrief, flattenSteer, parseAgyFinal, readAgyRecord, readAgyRunFile, readAgyTranscript, sessionRecordFile, stopRecordFile, writeJsonAtomic, } from "./protocol.js";
+import { AGY_PANE_ENV, AGY_RUN_ENV, QUESTION_BEGIN, REPORT_BEGIN, buildAgyBrief, flattenSteer, parseAgyFinal, parsePaneFinal, readAgyRecord, readAgyRunFile, readAgyTranscript, sessionRecordFile, stopRecordFile, writeJsonAtomic, } from "./protocol.js";
+import { EXIT_OUTPUT_READ_TIMEOUT_MS, EXIT_OUTPUT_SCREEN_LINES, extractExitOutput, readWithin, } from "../pi/exit-output.js";
 import { acquireAgySlot } from "./slots.js";
 /** How long a done turn waits for a queued steer's turn to start. */
 const STEER_GRACE_MS = 60_000;
@@ -56,12 +58,7 @@ export class AgyHarnessAdapter {
         if (!plan || plan.provider !== AGY_PROVIDER)
             throw new Error("An agy child needs a resolved agy/<model> plan.");
         const id = opts.launchIdentity?.id ?? randomUUID();
-        const raw = opts.resolvedLaunch ? opts.resolvedLaunch.cwd : opts.cwd;
-        const cwd = raw
-            ? isAbsolute(raw)
-                ? raw
-                : join(this.options.parent.invocationCwd ?? this.options.parent.cwd, raw)
-            : this.options.parent.cwd;
+        const cwd = this.childCwd(opts);
         const run = {
             version: 1,
             kind: "maestro-agy-run",
@@ -75,11 +72,38 @@ export class AgyHarnessAdapter {
         return this.launch(run, brief, {
             acquisitionSignal: opts.acquisitionSignal,
             task: opts.task,
+            lastSent: opts.task
+                .split(/\r?\n/)
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .at(-1),
             agent: opts.resolvedLaunch ? opts.resolvedLaunch.agent : opts.role.name,
             plan,
             accept: opts.accept,
             expectedUserInputs: 1,
         });
+    }
+    /**
+     * As a Pi launch: the request's cwd against the parent's invocation cwd,
+     * else the role's cwd against the agent dir, else the parent's cwd.
+     */
+    childCwd(opts) {
+        const parent = this.options.parent;
+        const requested = opts.resolvedLaunch ? opts.resolvedLaunch.cwd : opts.cwd;
+        const roleCwd = opts.resolvedLaunch
+            ? opts.resolvedLaunch.roleCwd
+            : opts.role.defaults?.cwd;
+        const raw = requested ?? roleCwd;
+        if (!raw)
+            return parent.cwd;
+        if (isAbsolute(raw))
+            return raw;
+        const base = requested == null
+            ? (parent.agentDir ??
+                process.env.PI_CODING_AGENT_DIR ??
+                join(homedir(), ".pi", "agent"))
+            : (parent.invocationCwd ?? parent.cwd);
+        return join(base, raw);
     }
     async resume(opts) {
         if (opts.env && Object.keys(opts.env).length)
@@ -88,11 +112,14 @@ export class AgyHarnessAdapter {
             throw new Error("An agy resume opens its own Herdr pane.");
         if (opts.tools)
             throw new Error("agy children have no Pi tools to override.");
+        // Started without a prompt, agy waits for typing and never stops by itself.
+        if (!opts.message?.trim())
+            throw new Error("An agy resume needs a message: agy started without one waits for input and never ends the run.");
         const saved = readAgyRunFile(opts.sessionId);
         if (!saved)
             throw new Error(`Not an agy run file: ${opts.sessionId}`);
-        const learned = readAgyRecord(stopRecordFile(opts.sessionId)) ??
-            readAgyRecord(sessionRecordFile(opts.sessionId));
+        const learned = readAgyRecord(sessionRecordFile(opts.sessionId)) ??
+            readAgyRecord(stopRecordFile(opts.sessionId));
         const conversationId = saved.conversationId ?? learned?.conversationId;
         if (!conversationId)
             throw new Error(`agy run ${saved.id} recorded no conversation id, so it cannot be resumed; launch a new agy run instead.`);
@@ -108,12 +135,11 @@ export class AgyHarnessAdapter {
             conversationId,
             ...(transcriptPath && { transcriptPath }),
         };
-        const message = opts.message?.trim()
-            ? `${opts.message}\n\n(End this turn with a ${REPORT_BEGIN} or ${QUESTION_BEGIN} block, as before.)`
-            : undefined;
-        return this.launch(run, message, {
+        const reminder = `(End this turn with a ${REPORT_BEGIN} or ${QUESTION_BEGIN} block, as before.)`;
+        return this.launch(run, `${opts.message}\n\n${reminder}`, {
             acquisitionSignal: opts.acquisitionSignal,
-            task: opts.message ?? "resumed agy conversation",
+            task: opts.message,
+            lastSent: reminder,
             plan: {
                 provider: AGY_PROVIDER,
                 modelId: saved.model,
@@ -122,7 +148,7 @@ export class AgyHarnessAdapter {
                 modelSource: "request",
                 thinkingSource: "parent",
             },
-            expectedUserInputs: before + (message ? 1 : 0),
+            expectedUserInputs: before + 1,
         });
     }
     refuseUnsupported(opts) {
@@ -158,12 +184,9 @@ export class AgyHarnessAdapter {
         let child;
         try {
             writeJsonAtomic(runFile, run);
-            let promptFile;
-            if (prompt !== undefined) {
-                promptFile = join(artifacts, "context", `${base}-agy-${timestampForFile(false)}.md`);
-                mkdirSync(dirname(promptFile), { recursive: true });
-                writeFileSync(promptFile, prompt, "utf8");
-            }
+            const promptFile = join(artifacts, "context", `${base}-agy-${timestampForFile(false)}.md`);
+            mkdirSync(dirname(promptFile), { recursive: true });
+            writeFileSync(promptFile, prompt, "utf8");
             pane = await operations.createPane(run.name, run.cwd, {
                 signal: details.acquisitionSignal,
             });
@@ -188,6 +211,7 @@ export class AgyHarnessAdapter {
                 accept: details.accept,
                 lifecycle: createLifecycle(startTime),
                 expectedUserInputs: details.expectedUserInputs,
+                ...(details.lastSent && { lastSent: details.lastSent }),
                 ...(run.conversationId && { conversationId: run.conversationId }),
                 ...(run.transcriptPath && { transcriptPath: run.transcriptPath }),
             };
@@ -231,7 +255,8 @@ export class AgyHarnessAdapter {
             ...(run.conversationId
                 ? ["--conversation", shellQuote(run.conversationId)]
                 : []),
-            ...(promptFile ? ["-i", `"$(cat ${shellQuote(promptFile)})"`] : []),
+            "-i",
+            `"$(cat ${shellQuote(promptFile)})"`,
             "--model",
             shellQuote(run.model),
             ...(run.effort ? ["--effort", shellQuote(run.effort)] : []),
@@ -351,7 +376,19 @@ export class AgyHarnessAdapter {
         const line = flattenSteer(text);
         if (!line)
             throw new Error("A steer needs a nonempty message.");
+        // agy's own permission prompt is answered in its pane, never by a
+        // parent message typed into it.
+        let pane;
+        try {
+            pane = await this.options.surface.inspectSurface(child.surface);
+        }
+        catch {
+            /* unknown state: the message is typed as usual */
+        }
+        if (pane?.kind === "present" && pane.agentStatus === "blocked")
+            throw new Error(`agy child "${child.name}" is waiting on its own prompt in pane ${child.surface}; the message was not sent. Its prompt is answered in that pane; send the message again once it is past it.`);
         await this.options.surface.runCommand(child.surface, line);
+        child.lastSent = line;
         child.expectedUserInputs++;
     }
     async readOutput(handle, lines) {
@@ -416,6 +453,10 @@ export class AgyHarnessAdapter {
                         this.options.onObservation?.(child, "tick");
                     },
                 });
+                // A stop recorded for another conversation (one of agy's own
+                // subagents) is not this run's end.
+                if (result.reason !== "sentinel" && this.otherConversation(child))
+                    continue;
                 if (result.reason !== "done" ||
                     !(await this.steerStarted(child, signal)))
                     break;
@@ -452,31 +493,48 @@ export class AgyHarnessAdapter {
         }
         return false;
     }
-    /** Conversation facts from the hook's records, kept in the run file for resume. */
+    /**
+     * Conversation facts from the hook's records, kept in the run file for
+     * resume. The first conversation recorded is the run's; a record naming
+     * any other one is ignored.
+     */
     learn(child) {
-        const record = readAgyRecord(stopRecordFile(child.sessionFile)) ??
-            readAgyRecord(sessionRecordFile(child.sessionFile));
-        if (!record)
-            return;
-        const conversationId = record.conversationId ?? child.conversationId;
-        const transcriptPath = record.transcriptPath ?? child.transcriptPath;
-        if (conversationId === child.conversationId &&
-            transcriptPath === child.transcriptPath)
-            return;
-        child.conversationId = conversationId;
-        child.transcriptPath = transcriptPath;
-        const run = readAgyRunFile(child.sessionFile);
-        if (run)
-            try {
-                writeJsonAtomic(child.sessionFile, {
-                    ...run,
-                    ...(conversationId && { conversationId }),
-                    ...(transcriptPath && { transcriptPath }),
-                });
-            }
-            catch {
-                /* resume reads the hook's records too */
-            }
+        for (const file of [
+            sessionRecordFile(child.sessionFile),
+            stopRecordFile(child.sessionFile),
+        ]) {
+            const record = readAgyRecord(file);
+            if (!record?.conversationId)
+                continue;
+            if (child.conversationId &&
+                record.conversationId !== child.conversationId)
+                continue;
+            const transcriptPath = record.transcriptPath ?? child.transcriptPath;
+            if (record.conversationId === child.conversationId &&
+                transcriptPath === child.transcriptPath)
+                continue;
+            child.conversationId = record.conversationId;
+            child.transcriptPath = transcriptPath;
+            const run = readAgyRunFile(child.sessionFile);
+            if (run)
+                try {
+                    writeJsonAtomic(child.sessionFile, {
+                        ...run,
+                        conversationId: record.conversationId,
+                        ...(transcriptPath && { transcriptPath }),
+                    });
+                }
+                catch {
+                    /* resume reads the hook's records too */
+                }
+        }
+    }
+    otherConversation(child) {
+        this.learn(child);
+        const stop = readAgyRecord(stopRecordFile(child.sessionFile));
+        return (!!stop?.conversationId &&
+            !!child.conversationId &&
+            stop.conversationId !== child.conversationId);
     }
     /** The run file's mtime follows the transcript, so idle checks see agy work. */
     markProgress(child) {
@@ -494,24 +552,19 @@ export class AgyHarnessAdapter {
     }
     async collect(child, result) {
         this.learn(child);
-        let message = child.transcriptPath
+        const message = child.transcriptPath
             ? readAgyTranscript(child.transcriptPath).finalText
             : undefined;
+        // The transcript's final message is the answer, block or not; the pane
+        // is read only when the transcript has none.
         let final = message ? parseAgyFinal(message) : { kind: "none" };
-        if (final.kind === "none") {
-            // No hook record or no block in it: read what the pane shows.
+        if (message === undefined)
             try {
-                const screen = await this.options.surface.readScreen(child.surface, PANE_FALLBACK_LINES);
-                const fromPane = parseAgyFinal(screen);
-                if (fromPane.kind !== "none") {
-                    final = fromPane;
-                    message = undefined;
-                }
+                final = parsePaneFinal(await this.options.surface.readScreen(child.surface, PANE_FALLBACK_LINES), child.lastSent);
             }
             catch {
-                /* the transcript's text, if any, stands */
+                /* nothing readable: the exit code stands */
             }
-        }
         const evidence = {
             ...result,
             sessionRef: child.sessionFile,
@@ -525,6 +578,16 @@ export class AgyHarnessAdapter {
         const text = final.kind === "none" ? message : final.body;
         if (text !== undefined)
             evidence.finalMessage = { text };
+        else if (result.exitCode !== 0 && !result.errorMessage) {
+            // agy failed before it answered (login, model, cwd): relay its last
+            // lines, as a Pi child's launch failure is relayed.
+            const screen = await readWithin(() => this.options.surface.readScreen(child.surface, EXIT_OUTPUT_SCREEN_LINES), EXIT_OUTPUT_READ_TIMEOUT_MS);
+            const exitOutput = screen === undefined
+                ? undefined
+                : extractExitOutput(screen, child.launchScriptFile);
+            if (exitOutput)
+                evidence.exitOutput = exitOutput;
+        }
         return evidence;
     }
 }

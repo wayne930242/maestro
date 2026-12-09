@@ -54,11 +54,22 @@ export declare function readAgyRunFile(path: string): AgyRunFile | undefined;
 export declare function isAgyRunFile(path: string): boolean;
 /** The stop record, or the session-start record when no stop was recorded. */
 export declare function readAgyRecord(path: string): AgyStopRecord | undefined;
+/** The brief's example block bodies: never a child's answer. */
+export declare const REPORT_PLACEHOLDER = "<what you changed and why, what you checked and what you saw, what is left>";
+export declare const QUESTION_PLACEHOLDER = "<one question, the options you see, and your recommendation>";
+/** Every message the parent types into an agy pane starts with this. */
+export declare const PARENT_LEAD = "Parent: ";
 /**
  * The last complete report or question block in a message; a block the
- * child left unterminated does not count.
+ * child left unterminated, or the brief's example, does not count.
  */
 export declare function parseAgyFinal(message: string): AgyFinal;
+/**
+ * A block shown in the pane counts only after the last text the parent typed
+ * (the brief's task or a message): an earlier turn's block is not this
+ * turn's answer.
+ */
+export declare function parsePaneFinal(screen: string, lastSent?: string): AgyFinal;
 export interface AgyTranscriptTail {
     /** Content of the last model response with content after the last user input. */
     finalText?: string;
@@ -67,8 +78,9 @@ export interface AgyTranscriptTail {
 }
 /**
  * agy's transcript is JSONL with `type` USER_INPUT / PLANNER_RESPONSE steps.
- * The final message is the last PLANNER_RESPONSE with content after the last
- * USER_INPUT: an earlier turn's answer never stands in for the latest one.
+ * The final message is the last PLANNER_RESPONSE with content and no tool
+ * calls after the last USER_INPUT: an earlier turn's answer never stands in
+ * for the latest one.
  */
 export declare function readAgyTranscript(path: string): AgyTranscriptTail;
 /** The task as agy's first user message; never a system prompt. */
@@ -77,6 +89,10 @@ export declare function buildAgyBrief(input: {
     id: string;
     task: string;
 }): string;
-/** Herdr types a steer as one line: a newline would submit part of it early. */
+/**
+ * Herdr types a message as one line after the fixed lead: a newline would
+ * submit part of it early, a leading `/` or `!` would be an agy command, and
+ * a control character would be a key press. Empty when nothing is left.
+ */
 export declare function flattenSteer(message: string): string;
 //# sourceMappingURL=protocol.d.ts.map

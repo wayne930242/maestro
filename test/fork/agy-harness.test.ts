@@ -16,8 +16,10 @@ import {
 	type AgySpawnOptions,
 } from "../../maestro/adapters/agy/agy-harness-adapter.ts";
 import {
+	buildAgyBrief,
 	exitSidecarFile,
 	readAgyRunFile,
+	sessionRecordFile,
 	stopRecordFile,
 } from "../../maestro/adapters/agy/protocol.ts";
 import type { PiLaunchOperations } from "../../maestro/adapters/pi/launch-operations.ts";
@@ -269,7 +271,7 @@ describe("agy harness adapter", () => {
 			await Promise.all(finished);
 			await adapter.sendInput(handle, "  also\n\ncheck lint  ");
 			assert.deepEqual(provider.commands(handle.surfaceId!), [
-				"also check lint",
+				"Parent: also check lint",
 			]);
 			await assert.rejects(adapter.sendInput(handle, " \n "), /nonempty/);
 			const brain = join(world.home, "brain");
@@ -436,6 +438,7 @@ describe("agy harness adapter", () => {
 			await assert.rejects(
 				adapter.resume({
 					name: "r",
+					message: "go",
 					sessionId: join(world.root, "none.agy.json"),
 				}),
 				/Not an agy run file/,
@@ -453,23 +456,38 @@ describe("agy harness adapter", () => {
 				}),
 			);
 			await assert.rejects(
-				adapter.resume({ name: "r", sessionId: stale }),
+				adapter.resume({
+					name: "r",
+					message: "go",
+					sessionId: stale,
+				}),
 				/recorded no conversation id/,
 			);
 			await assert.rejects(
-				adapter.resume({ name: "r", sessionId: stale, env: { A: "1" } }),
+				adapter.resume({
+					name: "r",
+					message: "go",
+					sessionId: stale,
+					env: { A: "1" },
+				}),
 				/environment/,
 			);
 			await assert.rejects(
 				adapter.resume({
 					name: "r",
+					message: "go",
 					sessionId: stale,
 					surface: { id: "s", runCommand() {}, readScreen: () => "" },
 				}),
 				/own Herdr pane/,
 			);
 			await assert.rejects(
-				adapter.resume({ name: "r", sessionId: stale, tools: ["read"] }),
+				adapter.resume({
+					name: "r",
+					message: "go",
+					sessionId: stale,
+					tools: ["read"],
+				}),
 				/no Pi tools/,
 			);
 			const native = new AgyHarnessAdapter({
@@ -553,5 +571,154 @@ describe("agy harness adapter", () => {
 				/no shell; rollback unconfirmed: close refused; pane retained: fake-surface-3/,
 			);
 			assert.ok(existsSync(slots));
+		}));
+	// R-F001: only the root conversation's Stop ends the run.
+	it("ignores a stop recorded for another conversation", async () =>
+		using(async ({ adapter, spawn, finished, world }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			await Promise.all(finished);
+			const run = handle.sessionId;
+			const brain = join(world.home, "brain");
+			const root = readdirSync(brain)[0];
+			const rootTranscript = join(brain, root, "transcript.jsonl");
+			writeFileSync(
+				sessionRecordFile(run),
+				JSON.stringify({
+					conversationId: root,
+					transcriptPath: rootTranscript,
+				}),
+			);
+			const subTranscript = join(world.root, "sub.jsonl");
+			writeFileSync(
+				subTranscript,
+				`${JSON.stringify({ type: "USER_INPUT", content: "sub task" })}\n${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("sub result") })}\n`,
+			);
+			writeFileSync(
+				stopRecordFile(run),
+				JSON.stringify({
+					conversationId: "sub-7",
+					transcriptPath: subTranscript,
+				}),
+			);
+			writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			const pending = adapter.awaitCompletion(handle, wait());
+			setTimeout(() => {
+				appendFileSync(
+					rootTranscript,
+					`${JSON.stringify({ type: "PLANNER_RESPONSE", content: report("root result") })}\n`,
+				);
+				writeFileSync(
+					stopRecordFile(run),
+					JSON.stringify({
+						conversationId: root,
+						transcriptPath: rootTranscript,
+					}),
+				);
+				writeFileSync(exitSidecarFile(run), JSON.stringify({ type: "done" }));
+			}, 300);
+			const evidence = await pending;
+			assert.equal(evidence.finalMessage?.text, "root result");
+			assert.equal(readAgyRunFile(run)?.conversationId, root);
+			assert.equal(readAgyRunFile(run)?.transcriptPath, rootTranscript);
+		}));
+
+	// R-F002: a transcript answer without a block is the answer, whatever the pane shows.
+	it("never takes the brief's example block from the pane over the transcript", async () =>
+		using(async ({ adapter, spawn, provider }) => {
+			const handle = await spawn(
+				"Say hi",
+				{},
+				{
+					FAKE_AGY_REPLY: "Plain answer, no block.",
+				},
+			);
+			provider.appendScreen(
+				handle.surfaceId!,
+				`${buildAgyBrief({ name: "Agy worker", id: handle.id, task: "Say hi" })}\nPlain answer, no block.`,
+			);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.reason, "done");
+			assert.equal(evidence.finalMessage?.text, "Plain answer, no block.");
+		}));
+
+	// R-F004: agy's own permission prompt is never answered by a parent message.
+	it("refuses to type into a pane that waits on agy's own prompt", async () =>
+		using(async ({ adapter, spawn, provider }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			provider.scriptInspection(handle.surfaceId!, {
+				kind: "present",
+				agentStatus: "blocked",
+				observedAt: Date.now(),
+			});
+			await assert.rejects(
+				adapter.sendInput(handle, "yes"),
+				/waiting on its own prompt in pane fake-surface-1; the message was not sent/,
+			);
+			assert.deepEqual(provider.commands(handle.surfaceId!), []);
+			await adapter.kill(handle);
+		}));
+
+	// R-F006: a failed start keeps its reason.
+	it("relays the pane's last lines when agy exits non-zero", async () =>
+		using(async ({ adapter, spawn, provider }) => {
+			const handle = await spawn("x", {}, { FAKE_AGY_HOOK: "" });
+			provider.appendScreen(
+				handle.surfaceId!,
+				"Error: authentication required\n__SUBAGENT_DONE_1__",
+			);
+			const evidence = await adapter.awaitCompletion(handle, wait());
+			assert.equal(evidence.exitCode, 1);
+			assert.match(evidence.exitOutput ?? "", /authentication required/);
+		}));
+
+	// R-F007: agy started without a prompt never stops on its own.
+	it("refuses an agy resume without a message", async () =>
+		using(async ({ adapter, spawn, finished }) => {
+			const first = await spawn("x");
+			await adapter.awaitCompletion(first, wait());
+			await Promise.all(finished);
+			await assert.rejects(
+				adapter.resume({ name: "r", sessionId: first.sessionId }),
+				/An agy resume needs a message/,
+			);
+			await assert.rejects(
+				adapter.resume({
+					name: "r",
+					sessionId: first.sessionId,
+					message: " \n",
+				}),
+				/An agy resume needs a message/,
+			);
+		}));
+
+	// R-F008: a role's cwd applies as it does for a Pi child.
+	it("starts in the role's cwd, relative to the agent dir", async () =>
+		using(async ({ adapter, world, scripts }) => {
+			const agentDir = join(world.root, "agent");
+			mkdirSync(join(agentDir, "work"), { recursive: true });
+			const rooted = new AgyHarnessAdapter({
+				...adapter["options"],
+				parent: { ...adapter["options"].parent, agentDir },
+			});
+			const handle = await rooted.spawn({
+				name: "role",
+				task: "t",
+				cwd: world.root,
+				sessionId: "parent",
+				role: {
+					name: "",
+					version: "1",
+					description: "",
+					systemPrompt: "",
+					allowedTools: [],
+				},
+				resolvedLaunch: { runtimePlan: plan(), roleCwd: "work" },
+			});
+			assert.equal(handle.cwd, join(agentDir, "work"));
+			assert.match(
+				scripts.at(-1)!.command,
+				new RegExp(`^cd '${join(agentDir, "work")}' &&`),
+			);
+			await rooted.kill(handle);
 		}));
 });

@@ -31,6 +31,8 @@ export interface AgyRunningChild {
     transcriptPath?: string;
     /** User inputs the transcript must show before a done turn is the last. */
     expectedUserInputs: number;
+    /** The last line the parent typed; a pane block counts only after it. */
+    lastSent?: string;
 }
 export interface AgySpawnOptions extends SpawnOptions {
     resolvedLaunch?: {
@@ -50,6 +52,8 @@ export interface AgyHarnessAdapterOptions {
     parent: {
         cwd: string;
         invocationCwd?: string;
+        /** Where a role's relative cwd resolves, as for a Pi child. */
+        agentDir?: string;
         sessionId: string;
         sessionDir: string;
     };
@@ -71,6 +75,11 @@ export declare class AgyHarnessAdapter implements HarnessAdapter {
     constructor(options: AgyHarnessAdapterOptions);
     isAvailable(): boolean;
     spawn(opts: AgySpawnOptions): Promise<AgentHandle>;
+    /**
+     * As a Pi launch: the request's cwd against the parent's invocation cwd,
+     * else the role's cwd against the agent dir, else the parent's cwd.
+     */
+    private childCwd;
     resume(opts: ResumeOptions): Promise<AgentHandle>;
     private refuseUnsupported;
     private launch;
@@ -100,8 +109,13 @@ export declare class AgyHarnessAdapter implements HarnessAdapter {
      * Stop is awaited instead.
      */
     private steerStarted;
-    /** Conversation facts from the hook's records, kept in the run file for resume. */
+    /**
+     * Conversation facts from the hook's records, kept in the run file for
+     * resume. The first conversation recorded is the run's; a record naming
+     * any other one is ignored.
+     */
     private learn;
+    private otherConversation;
     /** The run file's mtime follows the transcript, so idle checks see agy work. */
     private markProgress;
     private collect;

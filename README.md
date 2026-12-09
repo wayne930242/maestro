@@ -121,7 +121,9 @@ Maestro never reads agy's credentials, never passes `--dangerously-skip-permissi
 Each run is one whole task; Pi never drives agy turn by turn.
 
 **Channel.** The parent and an agy child talk only through Herdr.
-The parent reaches the child by typing into its pane (`herdr pane run`: the text, then Enter); `send` on the run session routes a message for an agy child this way, with newlines folded into spaces so a message is never submitted in parts.
+The parent reaches the child by typing into its pane (`herdr pane run`: the text, then Enter); `send` on the run session routes a message for an agy child this way.
+Every message starts with `Parent: `, so a leading `/` or `!` is never an agy command, and newlines and other control characters are folded into spaces, so a message is never submitted in parts.
+While Herdr reports the pane blocked (agy's own permission prompt), nothing is typed and `send` fails with the reason: that prompt is answered in the pane, never by a parent message.
 The child runs no command to reach its parent. It ends every turn with one block as the last part of its final message:
 
 ```
@@ -139,9 +141,11 @@ or, when it needs a decision before going on,
 ```
 
 A report becomes the run's `subagent_result`; a question becomes a `subagent_ping`, answered with `subagent_resume` on the run file, which continues the same agy conversation (`agy --conversation <id>`).
+An agy resume needs a `message`: started without one, agy waits for input and never ends the run.
 A final message without a block is delivered as it stands.
 
-**Completion.** The host installs [`dist/maestro/adapters/agy/stop-hook.js`](maestro/adapters/agy/stop-hook.ts) once in `~/.gemini/config/hooks.json` as a flat `Stop` entry, and optionally a `SessionStart` entry, which records the conversation early for resumes and progress:
+**Completion.** The hook is required: without it an interactive agy never ends its run, which then lasts until it is cancelled or agy exits.
+The host installs [`dist/maestro/adapters/agy/stop-hook.js`](maestro/adapters/agy/stop-hook.ts) once in `~/.gemini/config/hooks.json` as a flat `Stop` entry, and optionally a `SessionStart` entry, which records the conversation early for resumes and progress:
 
 ```json
 {
@@ -153,10 +157,13 @@ A final message without a block is delivered as it stands.
 ```
 
 The hook does nothing unless `MAESTRO_AGY_RUN` is set, which only a Maestro launch sets, so the user's own agy sessions are untouched.
+It also ignores the Stop and session start of agy's own subagents (a payload whose `rootConversationId` differs from its `conversationId`), and the parent keeps the first conversation recorded as the run's, ignoring records for any other.
 When agy stops fully idle (`fullyIdle: true`; `continuationActive` is ignored), it writes `<run file>.stop.json` with the conversation id and transcript path, then `<run file>.exit`, the completion sidecar Pi children also use, and reports the pane idle to Herdr.
+A stop at a limit (`MAX_INVOCATIONS`, `MAX_TOKEN_BUDGET_EXCEEDED`, `MAX_FORCED_INVOCATIONS`, `TERMINAL_CUSTOM_HOOK`) or on `ERROR` is an error result: the task may be unfinished.
 An Escape (`USER_CANCELED`) leaves the run open.
-The parent reads the final message from agy's transcript: the last `PLANNER_RESPONSE` with content after the last user input.
-When the hook recorded nothing, it reads the block from the pane (`herdr pane read`).
+The parent reads the final message from agy's transcript: the last `PLANNER_RESPONSE` with content and no tool calls after the last user input.
+Only when the transcript has no final message does it read the pane (`herdr pane read`), and there it takes a block only after the last text the parent typed and never the brief's example blocks.
+When agy exits non-zero before answering (login, model, cwd), the pane's last lines are relayed with the result.
 A turn that ended before agy took a queued message from the parent is not the run's end: the parent waits up to a minute for that message's turn.
 
 **Files.** The run file `<session dir>/artifacts/<parent session>/agy-runs/<name>-<id>.agy.json` is the child's session file in results and the path to resume.
@@ -164,6 +171,7 @@ The launch script goes to the usual `subagent-scripts/` folder.
 
 **Limits.**
 - At most two agy children run at once on the machine; a third launch is refused. The slots live in `<agent dir>/herdr-agents/agy-slots/` and are freed when a run ends, its pane closes, or the Pi that launched it exits.
+- The child starts in the request's `cwd`, else the role's `cwd` (relative to the agent dir), else the parent's cwd, as a Pi child does.
 - No managed worktrees (pass a checkout as `cwd`), persistent specialists, notices, conversation forks, supplied panes, environment overrides or Herdr Core native execution.
 - No Pi tools, skills, role system prompt, child accept sidecar or `caller_ping`; an `accept` check runs in the parent after the run.
 - A fallback list cannot mix `agy/` and Pi models.

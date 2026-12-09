@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdtempSync,
+	readdirSync,
+	symlinkSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -16,12 +18,17 @@ import {
 	flattenSteer,
 	isAgyRunFile,
 	parseAgyFinal,
+	parsePaneFinal,
 	readAgyRecord,
 	readAgyRunFile,
 	readAgyTranscript,
 	sessionRecordFile,
 	stopRecordFile,
 } from "../../maestro/adapters/agy/protocol.ts";
+import {
+	acquireAgySlot,
+	type AgySlot,
+} from "../../maestro/adapters/agy/slots.ts";
 import { runAgyHook } from "../../maestro/adapters/agy/stop-hook.ts";
 import { HOOK_SCRIPT, question, report } from "./agy-fixture.ts";
 
@@ -142,7 +149,57 @@ describe("agy protocol", () => {
 		assert.match(brief, /^You are running as a subagent named "W" \(run r1\)/);
 		assert.match(brief, /Do not try to reach it any other way/);
 		assert.ok(brief.endsWith("\n\nTask:\nDo X."));
-		assert.equal(flattenSteer(" a \r\n\n b\n"), "a b");
+		assert.equal(flattenSteer(" a \r\n\n b\n"), "Parent: a b");
+		// R-F004: never a slash command or bash mode, never a stray control key.
+		assert.equal(
+			flattenSteer("/logout\rnow\u2028!rm\u2029x\u0007\u001b[A"),
+			"Parent: /logout now !rm x [A",
+		);
+		assert.match(brief, /Messages from your parent start with "Parent: "/);
+	});
+	// R-F002: a tool-calling response's narration is never the final reply.
+	it("takes the final reply only from a response without tool calls", () =>
+		tmp((dir) => {
+			const path = join(dir, "transcript.jsonl");
+			writeFileSync(
+				path,
+				[
+					{ type: "USER_INPUT", content: "task" },
+					{ type: "PLANNER_RESPONSE", content: "final reply", tool_calls: [] },
+					{
+						type: "PLANNER_RESPONSE",
+						content: "Let me also check one thing.",
+						tool_calls: [{ name: "run_command" }],
+					},
+				]
+					.map((step) => JSON.stringify(step))
+					.join("\n"),
+			);
+			assert.deepEqual(readAgyTranscript(path), {
+				finalText: "final reply",
+				userInputs: 1,
+			});
+		}));
+
+	// R-F002: the pane still shows the brief's example blocks and older turns.
+	it("reads a pane block only after the last message the parent typed", () => {
+		const brief = buildAgyBrief({ name: "W", id: "r1", task: "Say hi" });
+		assert.deepEqual(parsePaneFinal(`${brief}\nPlain answer.`, "Say hi"), {
+			kind: "none",
+		});
+		assert.deepEqual(
+			parsePaneFinal(
+				`${brief}\n${report("turn 1")}\n> Parent: also check lint\nLint clean.`,
+				"Parent: also check lint",
+			),
+			{ kind: "none" },
+		);
+		assert.deepEqual(
+			parsePaneFinal(`${brief}\n${report("turn 1")}`, "Say hi"),
+			{ kind: "report", body: "turn 1" },
+		);
+		// A sent line the pane no longer shows: the placeholders still never count.
+		assert.deepEqual(parsePaneFinal(brief, "gone"), { kind: "none" });
 	});
 });
 
@@ -229,6 +286,75 @@ describe("agy hook", () => {
 			assert.equal(existsSync(exitSidecarFile(run)), false);
 		}));
 
+	// R-F001: an agy subagent's Stop is not the run's end.
+	it("ignores a Stop or session start from one of agy's own subagents", () =>
+		tmp((dir) => {
+			const run = join(dir, "r.agy.json");
+			runAgyHook(
+				stop({ conversationId: "sub-7", rootConversationId: "root-1" }),
+				env(run),
+				{},
+			);
+			runAgyHook(
+				stop({
+					hookEventName: "SessionStart",
+					conversationId: "sub-7",
+					rootConversationId: "root-1",
+				}),
+				env(run),
+				{},
+			);
+			assert.equal(existsSync(exitSidecarFile(run)), false);
+			assert.equal(existsSync(stopRecordFile(run)), false);
+			assert.equal(existsSync(sessionRecordFile(run)), false);
+			runAgyHook(
+				stop({ conversationId: "root-1", rootConversationId: "root-1" }),
+				env(run),
+				{},
+			);
+			assert.ok(existsSync(exitSidecarFile(run)));
+		}));
+
+	// R-F009: a limit stop leaves the task possibly unfinished.
+	it("reports a limit stop as an error", () =>
+		tmp((dir) => {
+			const run = join(dir, "r.agy.json");
+			for (const reason of [
+				"MAX_INVOCATIONS",
+				"MAX_TOKEN_BUDGET_EXCEEDED",
+				"MAX_FORCED_INVOCATIONS",
+				"TERMINAL_CUSTOM_HOOK",
+			]) {
+				runAgyHook(stop({ terminationReason: reason }), env(run), {});
+				assert.deepEqual(
+					JSON.parse(readFileSync(exitSidecarFile(run), "utf8")),
+					{
+						type: "error",
+						errorMessage: `agy stopped at ${reason}; the task may be unfinished`,
+					},
+				);
+			}
+		}));
+
+	// R-F003: an install path through a symlink still runs the hook.
+	it("runs through a symlinked install path", () =>
+		tmp((dir) => {
+			const run = join(dir, "r.agy.json");
+			const link = join(dir, "hook-link.ts");
+			symlinkSync(HOOK_SCRIPT, link);
+			const result = spawnSync(
+				process.execPath,
+				["--experimental-strip-types", "--no-warnings", link],
+				{
+					input: stop(),
+					env: { PATH: "/nonexistent", ...env(run) },
+					encoding: "utf8",
+				},
+			);
+			assert.equal(result.stdout, "{}");
+			assert.ok(existsSync(exitSidecarFile(run)));
+		}));
+
 	it("runs as agy's hook command: stdin in, JSON out", () =>
 		tmp((dir) => {
 			const run = join(dir, "r.agy.json");
@@ -250,5 +376,45 @@ describe("agy hook", () => {
 				{ input: stop(), env: { PATH: "/nonexistent" }, encoding: "utf8" },
 			);
 			assert.equal(outside.stdout, "{}");
+		}));
+});
+
+describe("agy slots", () => {
+	// R-F005: of two parents reclaiming one stale slot, the later never moves
+	// the earlier one's live claim away.
+	it("keeps a claim made while another parent was reclaiming", () =>
+		tmp((dir) => {
+			const dead = 2 ** 22 + 4242;
+			writeFileSync(
+				join(dir, "slot-0.json"),
+				JSON.stringify({ pid: dead, run: "dead-run" }),
+			);
+			const kill = process.kill;
+			let first: AgySlot | undefined;
+			let interleaved = false;
+			// SAFETY: the stand-in keeps process.kill's call shape and forwards every call.
+			process.kill = ((pid: number, signal?: string | number) => {
+				// Parent A reclaims and claims between B's read and B's rename.
+				if (pid === dead && !interleaved) {
+					interleaved = true;
+					first = acquireAgySlot(dir, "run-A", { max: 1 });
+				}
+				return kill.call(process, pid, signal);
+			}) as typeof process.kill;
+			try {
+				assert.throws(
+					() => acquireAgySlot(dir, "run-B", { max: 1 }),
+					/at most 1 children at a time on this machine; busy: run-A/,
+				);
+			} finally {
+				process.kill = kill;
+			}
+			assert.deepEqual(
+				JSON.parse(readFileSync(join(dir, "slot-0.json"), "utf8")).run,
+				"run-A",
+			);
+			assert.deepEqual(readdirSync(dir), ["slot-0.json"]);
+			first?.release();
+			assert.deepEqual(readdirSync(dir), []);
 		}));
 });
