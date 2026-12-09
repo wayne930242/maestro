@@ -102,5 +102,14 @@
 		"from": "unconfirmed (still running; call again)",
 		"to": "unconfirmed (still running and settles by itself if its pane or process is later seen gone; call again to retry)",
 		"reason": "weihung fork: an unconfirmed cancel settles once its pane or process is seen gone (maestro ca85f63, pi-herdr-agents fork 4921564)"
+	},
+	{
+		"scopes": ["parent", "child"],
+		"tool": "subagent_send",
+		"path": ["description"],
+		"op": "replace",
+		"from": "to an idle persistent specialist.",
+		"to": "to an idle persistent specialist, or a message to a running agy child (typed into its pane through Herdr).",
+		"reason": "weihung fork: subagent_send also messages a running agy child through Herdr (maestro dc8cfc6)"
 	}
 ]
