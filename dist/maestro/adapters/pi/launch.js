@@ -15,6 +15,7 @@ import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, mod
 import { shellExitFileFor } from "./completion.js";
 import { PI_LAUNCH_SESSION_ENV, } from "./launch-operations.js";
 import { launchResumedPiSubagent } from "./launch-resume.js";
+import { childAgentDir, projectMemoryTrustAssignment, } from "./project-memory-consent.js";
 /** Ownership transfer, not a retryable rejection. The initialized child is real. */
 export class AcquiredPiLaunchError extends Error {
     child;
@@ -545,6 +546,7 @@ function buildPiCommand(resolved, artifacts) {
         env.push(`PI_CODING_AGENT_DIR=${shellQuote(process.env.PI_CODING_AGENT_DIR)}`);
     }
     if (!request.handoff) {
+        env.push(projectMemoryTrustAssignment(childAgentDir(artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR), artifacts.targetCwd));
         if (request.behavior.deniedTools.length > 0) {
             env.push(`PI_DENY_TOOLS=${shellQuote(request.behavior.deniedTools.join(","))}`);
         }

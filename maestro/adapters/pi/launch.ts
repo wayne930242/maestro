@@ -58,6 +58,10 @@ import {
 	type WorktreeSurfaceForLaunch,
 } from "./launch-operations.ts";
 import { launchResumedPiSubagent } from "./launch-resume.ts";
+import {
+	childAgentDir,
+	projectMemoryTrustAssignment,
+} from "./project-memory-consent.ts";
 
 type SubagentSessionMode = "standalone" | "lineage-only" | "fork";
 
@@ -915,6 +919,14 @@ function buildPiCommand(
 		);
 	}
 	if (!request.handoff) {
+		env.push(
+			projectMemoryTrustAssignment(
+				childAgentDir(
+					artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR,
+				),
+				artifacts.targetCwd,
+			),
+		);
 		if (request.behavior.deniedTools.length > 0) {
 			env.push(
 				`PI_DENY_TOOLS=${shellQuote(request.behavior.deniedTools.join(","))}`,

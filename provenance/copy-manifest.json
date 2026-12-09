@@ -143,7 +143,12 @@
 		{
 			"kind": "new",
 			"destination": "maestro/adapters/pi/child/isolated-context.ts",
-			"reason": "Explicit isolated-role child extension restores project-only context using Pi discovery."
+			"reason": "Explicit isolated-role child extension restores project-only context using Pi discovery and withholds @pify/memory's user memory block from the model."
+		},
+		{
+			"kind": "new",
+			"destination": "maestro/adapters/pi/project-memory-consent.ts",
+			"reason": "Child launches read @pify/memory's remembered project-memory consent so an unwatched child never waits on its consent dialog."
 		},
 		{
 			"kind": "copy",
@@ -206,8 +211,8 @@
 			"blob": "f282c8e8552990f1abaae8b8364f3a5ea491d0a2",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch-resume.ts",
 			"owned_change": {
-				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume.",
-				"blob": "39495ba176f01d73639c3d42af9d2c36065b3619"
+				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent.",
+				"blob": "c1e574111ccaf1d57ba5ac0fab54c56e3cb9db49"
 			}
 		},
 		{
@@ -217,8 +222,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition.",
-				"blob": "7240ee478516c5aeef2a3f74e67ff79a191d4bc9"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent.",
+				"blob": "f0381a81b0e17cadab680088dfd2c481ee7a0aab"
 			}
 		},
 		{

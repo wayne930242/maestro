@@ -30,6 +30,22 @@ function projectContext(cwd: string) {
 	);
 }
 
+/** The hidden message @pify/memory injects at session start and after each
+ * compaction: the user's own memory, which an isolated role must not see. */
+const USER_MEMORY_TYPE = "memory-context";
+
+type ContextMessage = { role: string; customType?: unknown };
+
+function isUserMemory(message: ContextMessage): boolean {
+	return message.role === "custom" && message.customType === USER_MEMORY_TYPE;
+}
+
+/** Remove in place: Pi summarizes from the arrays it passed in. */
+function dropUserMemory(messages: ContextMessage[]): void {
+	for (let i = messages.length - 1; i >= 0; i--)
+		if (isUserMemory(messages[i])) messages.splice(i, 1);
+}
+
 export default function isolatedContext(pi: ExtensionAPI): void {
 	let cached:
 		| { cwd: string; files: ReturnType<typeof projectContext> }
@@ -40,5 +56,16 @@ export default function isolatedContext(pi: ExtensionAPI): void {
 		event.systemPromptOptions.contextFiles.unshift(...cached.files);
 		// Extensions can contribute skills even after --no-skills discovery.
 		event.systemPromptOptions.skills.length = 0;
+	});
+	// The session keeps the entry (the extension that sent it dedupes on it);
+	// only the model never receives it. An unchanged list is left to Pi.
+	pi.on("context", (event) => {
+		if (!event.messages.some(isUserMemory)) return;
+		return { messages: event.messages.filter((m) => !isUserMemory(m)) };
+	});
+	// The compaction summarizer is a model call too.
+	pi.on("session_before_compact", ({ preparation }) => {
+		dropUserMemory(preparation.messagesToSummarize);
+		dropUserMemory(preparation.turnPrefixMessages);
 	});
 }

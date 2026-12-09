@@ -8,6 +8,7 @@ import { DECLARED_SKILLS_ENV, formatDeclaredSkillsEnv, } from "../../core/declar
 import { shellQuote } from "../../core/shell.js";
 import { findStoredSessionModel, getNewEntries, readSubagentSessionPolicy, readSubagentSystemPrompt, } from "./session.js";
 import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
+import { childAgentDir, projectMemoryTrustAssignment, } from "./project-memory-consent.js";
 import { AcquiredPiLaunchError, } from "./launch.js";
 import { AcquisitionUncertainError, isAcquisitionUncertainError, } from "../../core/surface-provider.js";
 function emptyDeclaredSkillsAssignment() {
@@ -93,6 +94,7 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
             modelScopeAssignment(request.modelScope),
             `PI_SUBAGENT_SELF_SPAWN=${policy.version === 2 && policy.selfSpawn ? "1" : "0"}`,
             emptyDeclaredSkillsAssignment(),
+            projectMemoryTrustAssignment(childAgentDir(process.env.PI_CODING_AGENT_DIR), cwd),
             `PI_SUBAGENT_NAME=${shellQuote(request.name)}`,
             ...(policy.version === 2 && policy.agent
                 ? [`PI_SUBAGENT_AGENT=${shellQuote(policy.agent)}`]

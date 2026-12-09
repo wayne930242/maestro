@@ -11,6 +11,7 @@ Launch and delegation
 - A `complex-coding` task category, and a catalog that states how an omitted model and thinking level resolve.
 - Stale model references are dropped from a child's scope; an empty authenticated scope gets an explanatory error.
 - Isolated roles (`isolated: true`, below).
+- Children load only project memory the user approved, without a consent dialog ([below](#project-memory-in-children)).
 - Launches and outcomes can name a todo item (`item`), linking the run to the delegator's plan.
 
 Lifecycle and delivery
@@ -97,7 +98,15 @@ Omit `skills:` (and its `skill:` alias) from an isolated role; passing `skills` 
 An isolated role cannot use `session-mode: fork` or launch with `fork: true`: a fork copies the parent's conversation, including its system messages.
 Use `lineage-only` to record the parent session without copying its messages.
 Resuming the session keeps its original isolation setting even if the role definition changes.
+An isolated child's model requests and compaction summaries also leave out the user memory block that `@pify/memory` injects (custom message type `memory-context`); its memory tools stay available.
 Isolation does not restrict filesystem access.
+
+## Project memory in children
+
+`@pify/memory` asks before loading a project's own memory file, and a child has nobody to answer.
+Every fresh or resumed child therefore gets `PIFY_TRUST_PROJECT` set from the consent the user already gave in `<agent dir>/pify-project-consent.json` for the child's working directory: `1` when the project's memory was approved, `0` otherwise, so a child never asks and never loads unapproved project memory.
+Maestro reads the consent file but never writes it, and Pi's own project-trust refusal still wins.
+A worktree handoff, which the user drives, is left to ask as usual.
 
 ## Pane configuration
 

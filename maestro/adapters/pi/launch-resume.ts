@@ -28,6 +28,10 @@ import {
 } from "./launch-command.ts";
 import type { PiLaunchOperations } from "./launch-operations.ts";
 import {
+	childAgentDir,
+	projectMemoryTrustAssignment,
+} from "./project-memory-consent.ts";
+import {
 	AcquiredPiLaunchError,
 	type PiRunningChild,
 	type ResumePiLaunchRequest,
@@ -153,6 +157,10 @@ export async function launchResumedPiSubagent(
 			modelScopeAssignment(request.modelScope),
 			`PI_SUBAGENT_SELF_SPAWN=${policy.version === 2 && policy.selfSpawn ? "1" : "0"}`,
 			emptyDeclaredSkillsAssignment(),
+			projectMemoryTrustAssignment(
+				childAgentDir(process.env.PI_CODING_AGENT_DIR),
+				cwd,
+			),
 			`PI_SUBAGENT_NAME=${shellQuote(request.name)}`,
 			...(policy.version === 2 && policy.agent
 				? [`PI_SUBAGENT_AGENT=${shellQuote(policy.agent)}`]
