@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { SpawnOptions } from "../core/harness-adapter.ts";
+import type { SpawnOptions, ResumeOptions } from "../core/harness-adapter.ts";
 import type {
 	AgentHandle,
 	Task,
@@ -400,33 +400,7 @@ export function createDefaultRunSession(
 						snapshot,
 					);
 				},
-				async resume(resumeOptions, task) {
-					const acquisition = { taskId: task.id, suppressed: false };
-					state.pending.add(acquisition);
-					try {
-						const snapshot = state.options.getLaunchSnapshot();
-						// weihung fork: agy harness. An agy run file resumes its conversation.
-						const agy = isAgyRunFile(resumeOptions.sessionId);
-						const before = agy ? [] : getNewEntries(resumeOptions.sessionId, 0);
-						const owner = agy ? agyAdapter(snapshot) : adapter(snapshot);
-						const handle = await owner.resume(resumeOptions);
-						task.cwd = handle.cwd;
-						return acquired(
-							task,
-							snapshot.parent.sessionId,
-							owner,
-							handle,
-							[],
-							[],
-							[],
-							undefined,
-							before.length,
-							acquisition.suppressed,
-						);
-					} finally {
-						state.pending.delete(acquisition);
-					}
-				},
+				resume: acquireResume,
 			},
 			hooks: {
 				async onSpawned(_handle, task) {
@@ -533,7 +507,24 @@ export function createDefaultRunSession(
 	}
 	// Replacements must invoke the original kernel's invocation closure, which
 	// reads this shared current binding, not the old facade's options.
-	if (adopted) resumePi = state.resumePi;
+	if (adopted)
+		resumePi = (input) => {
+			if (!input.sessionPath.endsWith(".agy.json"))
+				return state.resumePi(input);
+			return resumeAfterReload({
+				task: {
+					id: input.taskId,
+					name: input.name,
+					prompt: input.message ?? "resumed session",
+					role: "",
+					cwd: process.cwd(),
+				},
+				name: input.name,
+				sessionId: input.sessionPath,
+				message: input.message,
+				autoExit: input.autoExit,
+			});
+		};
 	// Live markers and their sequence survive a reload with their runs.
 	if (
 		state.binding.backend === "legacy" &&
@@ -643,6 +634,62 @@ export function createDefaultRunSession(
 			},
 		});
 	}
+	async function acquireResume(
+		resumeOptions: ResumeOptions,
+		task: Task,
+	): Promise<OwnedRunAttempt> {
+		const acquisition = { taskId: task.id, suppressed: false };
+		state.pending.add(acquisition);
+		try {
+			const snapshot = state.options.getLaunchSnapshot();
+			const agy = isAgyRunFile(resumeOptions.sessionId);
+			const cursor = agy ? 0 : getNewEntries(resumeOptions.sessionId, 0).length;
+			const owner = agy ? agyAdapter(snapshot) : adapter(snapshot);
+			const handle = await owner.resume(resumeOptions);
+			task.cwd = handle.cwd;
+			return acquired(
+				task,
+				snapshot.parent.sessionId,
+				owner,
+				handle,
+				[],
+				[],
+				[],
+				undefined,
+				cursor,
+				acquisition.suppressed,
+			);
+		} finally {
+			state.pending.delete(acquisition);
+		}
+	}
+
+	// Old kernels cannot replace their closed-over resume operation. Their
+	// prepared-attempt port still reserves and supervises this real resume on
+	// the same kernel, without passing a run file to the old Pi adapter.
+	async function resumeAfterReload({
+		task,
+		...opts
+	}: ResumeOptions & { task: Task }) {
+		try {
+			return await state.kernel.spawn(task, {
+				role: {
+					name: "",
+					version: "1",
+					description: "",
+					systemPrompt: "",
+					allowedTools: [],
+				},
+				persistent: false,
+				candidates: [],
+				spawnAttempt: (_spawn, _index, acquisitionSignal) =>
+					acquireResume({ ...opts, acquisitionSignal }, task),
+			});
+		} finally {
+			prune(task.id);
+		}
+	}
+
 	function acquired(
 		task: Task,
 		parent: string,
@@ -1111,6 +1158,10 @@ export function createDefaultRunSession(
 				prune(input.task.id);
 			}
 		},
+		resume: (input) =>
+			adopted && input.sessionId.endsWith(".agy.json")
+				? resumeAfterReload(input)
+				: state.kernel.resume(input),
 		resumePi: (input) => resumePi(input),
 		async supervise(handle, task, signal) {
 			try {

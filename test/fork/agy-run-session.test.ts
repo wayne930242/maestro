@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
 import type { PiLaunchInput } from "../../maestro/runtime/pi-run-session-types.ts";
+import { createDefaultRunSession } from "../../maestro/runtime/pi-run-session.ts";
+import { readSubagentSessionPolicy } from "../../maestro/adapters/pi/session.ts";
 import { createDelivery } from "../../pi-extension/subagents/delivery.ts";
 import type {
 	SubagentPingDetails,
@@ -148,6 +150,45 @@ test("a question block asks the parent; resume carries the answer to the same co
 			assert.equal(result.customType, "subagent_result");
 			assert.match(result.content, /Kept it\./);
 			assert.equal(result.details.sessionFile, resumed.sessionId);
+		} finally {
+			await agy.close();
+		}
+	}));
+
+test("adoption resumes an agy file with the new adapter on the original kernel", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			agy.env({ FAKE_AGY_REPLY: question("Continue?") });
+			const input = agy.input();
+			const first = await f.session.spawnPi(input);
+			await f.session.supervise(first, input.task);
+			// Pre-agy owners delegated every resume to Pi's policy reader.
+			const key = Symbol.for("pi-herdr-agents/PiRunSession-owner");
+			// SAFETY: this fixture constructs its facade through createDefaultRunSession,
+			// which installs this owner symbol and resume closure on every facade.
+			const owner = (
+				f.session as typeof f.session & {
+					[key]: Pick<typeof f.session, "resumePi">;
+				}
+			)[key];
+			owner.resumePi = async ({ sessionPath }: { sessionPath: string }) => {
+				readSubagentSessionPolicy(sessionPath);
+				throw new Error("expected a Pi session");
+			};
+			const adopted = createDefaultRunSession(f.options, f.session);
+			agy.env({ FAKE_AGY_REPLY: report("Continued.") });
+			const h = await adopted.resumePi({
+				name: "again",
+				taskId: "after-reload",
+				sessionPath: first.sessionId,
+				message: "Yes",
+			});
+			assert.equal(h.harness, "agy");
+			assert.equal(f.session.getControlTaskId(h.id), "after-reload");
+			await adopted.supervise(h, f.session.getTask("after-reload")!);
+			assert.match(agy.sent[1].message.content, /Continued\./);
+			assert.equal(f.session.getControlTaskId(h.id), undefined);
 		} finally {
 			await agy.close();
 		}
