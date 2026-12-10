@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 (2026-12-10)
+
+### Fixes
+- Startup trust: a Pi child whose folder Pi would ask about is trusted for exactly that folder before launch or resume (only under `defaultProjectTrust: ask`; an existing refusal or `never` is kept and reported; a symlinked `trust.json` stays a link). An agy child gets its folder, by its physical path, as the only `trustedWorkspaces` entry of its session-only settings, so agy neither asks nor withholds the workspace from its hooks (CC Safety Net no longer denies every tool call).
+- agy model: the requested model is set by its display name, which agy's interactive mode honours; "Model used" comes from the transcript, with a warning when it differs.
+- Resuming an agy run in a session reloaded from an older Maestro works, and a failed resume reports its real cause.
+
 ## 0.5.1 (2026-12-10)
 
 Republish of 0.5.0, which was tagged but never reached npm: its release check failed because the new `subagent_send` description had no entry in the fork's recorded changes to the archived host contract. The packaged code is the same as 0.5.0.
