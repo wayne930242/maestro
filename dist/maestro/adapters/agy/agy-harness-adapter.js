@@ -9,7 +9,7 @@
 // drives it turn by turn), its system prompt is never replaced (the brief is
 // its first user message), and at most AGY_MAX_CHILDREN run at once.
 import { randomUUID } from "node:crypto";
-import { accessSync, constants, mkdirSync, statSync, utimesSync, writeFileSync, } from "node:fs";
+import { accessSync, constants, mkdirSync, realpathSync, statSync, utimesSync, writeFileSync, } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { isAcquisitionUncertainError } from "../../core/surface-provider.js";
@@ -216,7 +216,8 @@ export class AgyHarnessAdapter {
                 ...(run.conversationId && { conversationId: run.conversationId }),
                 ...(run.transcriptPath && { transcriptPath: run.transcriptPath }),
             };
-            const command = this.command(run, runFile, pane, promptFile);
+            const trustedCwd = realpathSync.native(run.cwd);
+            const command = this.command(run, runFile, pane, promptFile, trustedCwd);
             try {
                 child.launchScriptFile = await operations.runScript(pane, command, {
                     scriptPath: child.launchScriptFile,
@@ -224,6 +225,7 @@ export class AgyHarnessAdapter {
                         shellComment(`agy subagent launch script for ${run.name}`),
                         shellComment(`Run: ${runFile}`),
                         shellComment(`Surface: ${pane}`),
+                        shellComment(`trusted ${trustedCwd} at launch`),
                     ].join("\n"),
                 });
             }
@@ -250,9 +252,11 @@ export class AgyHarnessAdapter {
             throw error;
         }
     }
-    command(run, runFile, pane, promptFile) {
+    command(run, runFile, pane, promptFile, trustedCwd) {
         const agy = [
             shellQuote(this.options.command ?? "agy"),
+            "--settings",
+            shellQuote(JSON.stringify({ trustedWorkspaces: [trustedCwd] })),
             ...(run.conversationId
                 ? ["--conversation", shellQuote(run.conversationId)]
                 : []),

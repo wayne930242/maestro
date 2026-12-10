@@ -365,7 +365,12 @@ export function createDelivery({ runtime, updateWidget, startPersistentStopTimeo
                 details.runtimePlan = running.runtimePlan;
             if (result.accept)
                 details.accept = result.accept;
-            sendSubagentResult(api, resolveResultPresentation(presentationResult, running.name, running.runtimePlan?.runtimeMismatch), details);
+            const presentation = resolveResultPresentation(presentationResult, running.name, running.runtimePlan?.runtimeMismatch);
+            if (record.launchTrust)
+                presentation.head.push([
+                    hostLine `Project trust: ${record.launchTrust}`,
+                ]);
+            sendSubagentResult(api, presentation, details);
         }
         return "delivered";
     }

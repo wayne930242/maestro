@@ -119,6 +119,7 @@ export type PiWorktreeHandoff = WorktreeHandoff;
 /** Structural view of the adapter's actual mutable child, not a copied registry row. */
 // pi-herdr-agents extension
 export interface PiRunRecord {
+	launchTrust?: string;
 	/** weihung fork: set on an agy child; its parent reaches it through Herdr only. */
 	harness?: "agy";
 	launchFailure?: string;

@@ -93,7 +93,10 @@ test("an agy/<model> run delivers its report block as the child's result", () =>
 			const record = f.latest()!;
 			assert.equal(record.harness, "agy");
 			assert.equal(f.session.getRecord(input.task.id), record);
-			assert.match(f.commands[0], /'agy' -i .* --model 'gemini-pro';/);
+			assert.match(
+				f.commands[0],
+				/'agy' --settings '[^']+' -i .* --model 'gemini-pro';/,
+			);
 			await f.session.supervise(handle, input.task);
 			assert.equal(agy.sent.length, 1);
 			const { customType, details, content } = agy.sent[0].message;

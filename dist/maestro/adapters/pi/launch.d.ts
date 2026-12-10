@@ -99,6 +99,7 @@ export interface PiRunningChild {
     interactive: boolean;
     runtimePlan: ResolvedRuntimePlan | undefined;
     worktree?: WorktreeLaunch;
+    launchTrust?: string;
     /** Where the child runs: the worktree root or the ordinary cwd. */
     cwd?: string;
     /** The validated accept check the parent re-runs in `cwd`. */

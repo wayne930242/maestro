@@ -171,6 +171,11 @@
 			"reason": "Child launches read @pify/memory's remembered project-memory consent so an unwatched child never waits on its consent dialog."
 		},
 		{
+			"kind": "new",
+			"destination": "maestro/adapters/pi/startup-trust.ts",
+			"reason": "Record exact-cwd trust for an unattended Pi launch without replacing an existing decision."
+		},
+		{
 			"kind": "copy",
 			"source": "maestro/adapters/pi/child/done-nudge.ts",
 			"destination": "maestro/adapters/pi/child/done-nudge.ts",
@@ -231,8 +236,8 @@
 			"blob": "f282c8e8552990f1abaae8b8364f3a5ea491d0a2",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch-resume.ts",
 			"owned_change": {
-				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent.",
-				"blob": "c1e574111ccaf1d57ba5ac0fab54c56e3cb9db49"
+				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision.",
+				"blob": "399e6ead0fe75f68de1cac1667051d1282ec6cd9"
 			}
 		},
 		{
@@ -242,8 +247,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent.",
-				"blob": "f0381a81b0e17cadab680088dfd2c481ee7a0aab"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision.",
+				"blob": "9d732350d6d2002968730874393e41c6fa11d33e"
 			}
 		},
 		{
@@ -685,8 +690,8 @@
 			"blob": "38ce85d8dfcc8bdb09efda9cca40c755a23f8eaf",
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session-types.ts",
 			"owned_change": {
-				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option.",
-				"blob": "5e4eefcc364e596ab1b31503fe8b114d0721dccd"
+				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option. | Record Pi project trust for the launched cwd and relay the decision.",
+				"blob": "b7c20a20209d6b835d4ec1325787ca120af12f53"
 			}
 		},
 		{
@@ -819,8 +824,8 @@
 			"blob": "6f6b9abaa63abcb6443fbbc00a2d22a002d2b44a",
 			"archive": "provenance/upstream/pi-extension/subagents/delivery.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking",
-				"blob": "351a341b5b133c48df63becf9231b7190ec88577"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Record Pi project trust for the launched cwd and relay the decision.",
+				"blob": "bcb822be6681e7bc4d2b3b576a2bb850e6a35121"
 			}
 		},
 		{

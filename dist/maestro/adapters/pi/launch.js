@@ -15,6 +15,7 @@ import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, mod
 import { shellExitFileFor } from "./completion.js";
 import { PI_LAUNCH_SESSION_ENV, } from "./launch-operations.js";
 import { launchResumedPiSubagent } from "./launch-resume.js";
+import { trustPiLaunch } from "./startup-trust.js";
 import { childAgentDir, projectMemoryTrustAssignment, } from "./project-memory-consent.js";
 /** Ownership transfer, not a retryable rejection. The initialized child is real. */
 export class AcquiredPiLaunchError extends Error {
@@ -93,6 +94,7 @@ async function launchFreshPiSubagent(resolved, operations) {
         await confirmShellReady(session, operations);
         const artifacts = handoffArtifacts ?? prepareTaskArtifacts(resolved, session, operations);
         request.acquisitionSignal?.throwIfAborted();
+        artifacts.launchTrust = prepareLaunchTrust(resolved, artifacts);
         const command = buildPiCommand(resolved, artifacts);
         if (artifacts.worktree && !request.handoff) {
             requireWorktreeOperations(operations).persistWorktreeResult(artifacts.worktree, "running");
@@ -198,6 +200,7 @@ async function launchNativePiSubagent(resolved, operations) {
         localAgentDir: resolved.localAgentDir,
     }, operations);
     const artifacts = prepareTaskArtifacts(resolved, session, operations);
+    artifacts.launchTrust = prepareLaunchTrust(resolved, artifacts);
     const command = buildPiCommand(resolved, artifacts);
     // This also writes the persistent dispatch ledger. Nothing fallible remains
     // locally after submission, and no surface ID exists until Core replies.
@@ -207,7 +210,10 @@ async function launchNativePiSubagent(resolved, operations) {
             cwd: artifacts.targetCwd,
             command,
             scriptPath: initialized.launchScriptFile,
-            scriptPreamble: shellComment(`Subagent launch script for ${request.name}`),
+            scriptPreamble: [
+                shellComment(`Subagent launch script for ${request.name}`),
+                ...(artifacts.launchTrust ? [shellComment(artifacts.launchTrust)] : []),
+            ].join("\n"),
             signal: request.acquisitionSignal,
         });
         return { ...initialized, surface };
@@ -502,6 +508,10 @@ function prepareTaskArtifacts(resolved, session, operations) {
     }
     return { ...session, taskArg, systemPromptFile, acceptFile };
 }
+function prepareLaunchTrust(resolved, artifacts) {
+    if (!resolved.request.handoff)
+        return trustPiLaunch(childAgentDir(artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR), artifacts.targetCwd);
+}
 function buildPiCommand(resolved, artifacts) {
     const { request } = resolved;
     const parts = [
@@ -595,11 +605,13 @@ async function startPiProcess(resolved, artifacts, command, launchScriptFile, op
             shellComment(`Generated: ${new Date().toISOString()}`),
             shellComment(`Session: ${artifacts.sessionFile}`),
             shellComment(`Surface: ${artifacts.surface}`),
+            ...(artifacts.launchTrust ? [shellComment(artifacts.launchTrust)] : []),
         ].join("\n"),
     });
 }
 function createRunningChild(resolved, artifacts) {
     const child = {
+        ...(artifacts.launchTrust && { launchTrust: artifacts.launchTrust }),
         id: resolved.id,
         name: resolved.request.name,
         task: resolved.request.task,

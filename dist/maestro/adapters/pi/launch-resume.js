@@ -8,6 +8,7 @@ import { DECLARED_SKILLS_ENV, formatDeclaredSkillsEnv, } from "../../core/declar
 import { shellQuote } from "../../core/shell.js";
 import { findStoredSessionModel, getNewEntries, readSubagentSessionPolicy, readSubagentSystemPrompt, } from "./session.js";
 import { buildSubagentToolAllowlist, childDepthAssignment, isolatedRoleArgs, modelScopeArgs, modelScopeAssignment, safeName, shellComment, DEFAULT_CHILD_ENTRY_PATH, timestampForFile, } from "./launch-command.js";
+import { trustPiLaunch } from "./startup-trust.js";
 import { childAgentDir, projectMemoryTrustAssignment, } from "./project-memory-consent.js";
 import { AcquiredPiLaunchError, } from "./launch.js";
 import { AcquisitionUncertainError, isAcquisitionUncertainError, } from "../../core/surface-provider.js";
@@ -120,7 +121,13 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
             ...(messageFile ? [shellQuote(`@${messageFile}`)] : []),
         ].join(" ");
         const launchScriptFile = join(artifactDir, "subagent-scripts", `${safeName(request.name) || "resume"}-resume-${Date.now()}.sh`);
+        const launchTrust = trustPiLaunch(childAgentDir(process.env.PI_CODING_AGENT_DIR), cwd);
+        const preamble = [
+            shellComment(`Subagent resume script for ${request.name}`),
+            ...(launchTrust ? [shellComment(launchTrust)] : []),
+        ];
         const initialized = {
+            ...(launchTrust && { launchTrust }),
             id,
             name: request.name,
             task: request.message ?? "resumed session",
@@ -141,7 +148,7 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
                     cwd,
                     command: `${command}; piha_exit=$?; echo "__SUBAGENT_DONE_\${piha_exit}__"; exit "$piha_exit"`,
                     scriptPath: launchScriptFile,
-                    scriptPreamble: shellComment(`Subagent resume script for ${request.name}`),
+                    scriptPreamble: preamble.join("\n"),
                     signal: request.acquisitionSignal,
                 });
                 return { ...initialized, surface: nativeSurface };
@@ -160,7 +167,7 @@ export async function launchResumedPiSubagent(callerRequest, operations) {
             initialized.launchScriptFile = await operations.runScript(surface, `${command}; echo '__SUBAGENT_DONE_'$?'__'`, {
                 scriptPath: launchScriptFile,
                 scriptPreamble: [
-                    shellComment(`Subagent resume script for ${request.name}`),
+                    ...preamble,
                     shellComment(`Generated: ${new Date().toISOString()}`),
                     shellComment(`Session: ${request.sessionFile}`),
                     shellComment(`Surface: ${surface}`),

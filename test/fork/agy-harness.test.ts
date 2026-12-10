@@ -158,12 +158,12 @@ describe("agy harness adapter", () => {
 			assert.match(command, /MAESTRO_AGY_PANE='fake-surface-1'/);
 			assert.match(
 				command,
-				/'agy' -i "\$\(cat '[^']+\.md'\)" --model 'Gemini 3\.8 Flash \(Medium\)'; echo '__SUBAGENT_DONE_'\$\?'__'$/,
+				/'agy' --settings '[^']+' -i "\$\(cat '[^']+\.md'\)" --model 'Gemini 3\.8 Flash \(Medium\)'; echo '__SUBAGENT_DONE_'\$\?'__'$/,
 			);
 			// Never a permission bypass, a system prompt or a per-turn input stream.
 			assert.doesNotMatch(
 				command,
-				/dangerously|--settings|system-prompt|stream-json|--effort/,
+				/dangerously|system-prompt|stream-json|--effort/,
 			);
 			assert.match(
 				scriptPath,
@@ -177,6 +177,10 @@ describe("agy harness adapter", () => {
 			assert.equal(evidence.sessionRef, handle.sessionId);
 			const [launch] = world.launches();
 			assert.equal(launch.run, handle.sessionId);
+			assert.deepEqual(
+				JSON.parse(launch.args[launch.args.indexOf("--settings") + 1]),
+				{ trustedWorkspaces: [world.root] },
+			);
 			// The brief is the first user message: protocol, then the task; no role body.
 			const brief = launch.args[launch.args.indexOf("-i") + 1];
 			assert.match(brief, /only through Herdr/);

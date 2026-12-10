@@ -4,6 +4,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	realpathSync,
+	readFileSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
@@ -340,6 +341,48 @@ test("a symlinked child cwd is looked up by the physical path Pi reports", () =>
 		assert.equal(projectMemoryConsented(dirs.agentDir, link), true);
 	});
 });
+
+test("fresh and resumed Pi trust exactly the launched cwd and preserve a nearer refusal", () =>
+	usingFixture(async (f) => {
+		const cwd = realpathSync(f.root);
+		const agentDir = join(cwd, "test-agent");
+		mkdirSync(agentDir);
+		mkdirSync(join(cwd, ".pi", "skills"), { recursive: true });
+		const prev = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		const file = join(agentDir, "trust.json");
+		const preambles: string[] = [];
+		f.operations.runScript = (_s, _cmd, opts) => {
+			preambles.push(opts.scriptPreamble);
+			return opts.scriptPath;
+		};
+		try {
+			const child = await f.adapter.spawn(f.options);
+			assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [cwd]: true });
+			assert.ok(preambles[0].includes(`trusted ${cwd} at launch`));
+			writeFileSync(
+				child.sessionId,
+				JSON.stringify({ type: "session", version: 3, id: child.id, cwd }) +
+					"\n",
+			);
+			await f.adapter.kill(child);
+			rmSync(file);
+			const resumed = await f.adapter.resume({
+				name: "resume",
+				sessionId: child.sessionId,
+			});
+			assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [cwd]: true });
+			await f.adapter.kill(resumed);
+			const refused = JSON.stringify({ [join(cwd, "..")]: false });
+			writeFileSync(file, refused);
+			await f.adapter.resume({ name: "refused", sessionId: child.sessionId });
+			assert.equal(readFileSync(file, "utf8"), refused);
+			assert.match(preambles[2], /refused/);
+		} finally {
+			if (prev === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = prev;
+		}
+	}));
 
 for (const consented of [true, false]) {
 	test(`fresh and resumed children get PIFY_TRUST_PROJECT=${consented ? "(empty)" : 0}`, (t) =>

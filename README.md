@@ -110,6 +110,9 @@ When the project's memory was approved, the variable is set empty, which `@pify`
 Otherwise it is `0`, which also refuses the project's other `@pify` files in that child, such as the agent definitions `@pify/subagent` and `@pify/swarm` load.
 A value left in the pane's shell never reaches the child.
 Maestro reads the consent file but never writes it, and Pi's own project-trust refusal still wins.
+When Pi itself would ask whether to trust project resources, Maestro records trust for the child's working directory in `<agent dir>/trust.json` before launch or resume, not for the parent directory.
+An existing decision for that directory or its nearest ancestor stands; a refusal is reported without changing it.
+This does not grant consent to project memory.
 A worktree handoff, which the user drives, is left to ask as usual.
 
 ## agy children
@@ -117,7 +120,9 @@ A worktree handoff, which the user drives, is left to ask as usual.
 A `subagent` whose model is `agy/<model>` (for example `agy/Gemini 3.8 Flash (Medium)`) launches the unmodified Antigravity CLI in its own Herdr pane:
 `agy -i "<brief>" --model <model>`, plus `--effort` when the request or role sets `thinking` explicitly (`off` maps to `none`, `minimal` to `low`).
 agy owns its model list and its login, so `agy/` refs skip Pi's model registry, authentication and model scope.
-Maestro never reads agy's credentials, never passes `--dangerously-skip-permissions` or a `--settings` override, and never replaces agy's system prompt: the brief is agy's first user message.
+Maestro passes the child's physical working directory as the sole `trustedWorkspaces` entry in agy's session-only `--settings`; it does not change the user's saved workspaces or approve commands.
+The launch script records the trusted directory.
+Maestro never reads agy's credentials, passes `--dangerously-skip-permissions`, or replaces agy's system prompt: the brief is agy's first user message.
 Each run is one whole task; Pi never drives agy turn by turn.
 
 **Channel.** The parent and an agy child talk only through Herdr.

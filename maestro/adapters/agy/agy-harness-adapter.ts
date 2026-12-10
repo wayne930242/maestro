@@ -13,6 +13,7 @@ import {
 	accessSync,
 	constants,
 	mkdirSync,
+	realpathSync,
 	statSync,
 	utimesSync,
 	writeFileSync,
@@ -383,7 +384,8 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 				...(run.conversationId && { conversationId: run.conversationId }),
 				...(run.transcriptPath && { transcriptPath: run.transcriptPath }),
 			};
-			const command = this.command(run, runFile, pane, promptFile);
+			const trustedCwd = realpathSync.native(run.cwd);
+			const command = this.command(run, runFile, pane, promptFile, trustedCwd);
 			try {
 				child.launchScriptFile = await operations.runScript(pane, command, {
 					scriptPath: child.launchScriptFile,
@@ -391,6 +393,7 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 						shellComment(`agy subagent launch script for ${run.name}`),
 						shellComment(`Run: ${runFile}`),
 						shellComment(`Surface: ${pane}`),
+						shellComment(`trusted ${trustedCwd} at launch`),
 					].join("\n"),
 				});
 			} catch (error) {
@@ -425,9 +428,12 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 		runFile: string,
 		pane: string,
 		promptFile: string,
+		trustedCwd: string,
 	): string {
 		const agy = [
 			shellQuote(this.options.command ?? "agy"),
+			"--settings",
+			shellQuote(JSON.stringify({ trustedWorkspaces: [trustedCwd] })),
 			...(run.conversationId
 				? ["--conversation", shellQuote(run.conversationId)]
 				: []),
