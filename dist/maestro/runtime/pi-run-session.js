@@ -449,6 +449,7 @@ export function createDefaultRunSession(options, previous) {
     // prepared-attempt port still reserves and supervises this real resume on
     // the same kernel, without passing a run file to the old Pi adapter.
     async function resumeAfterReload({ task, ...opts }) {
+        let attemptFailure;
         try {
             return await state.kernel.spawn(task, {
                 role: {
@@ -460,8 +461,26 @@ export function createDefaultRunSession(options, previous) {
                 },
                 persistent: false,
                 candidates: [],
-                spawnAttempt: (_spawn, _index, acquisitionSignal) => acquireResume({ ...opts, acquisitionSignal }, task),
+                async spawnAttempt(_spawn, _index, acquisitionSignal) {
+                    try {
+                        return await acquireResume({ ...opts, acquisitionSignal }, task);
+                    }
+                    catch (cause) {
+                        attemptFailure = { cause };
+                        throw cause;
+                    }
+                },
             });
+        }
+        catch (error) {
+            // A legacy kernel wraps a failed prepared attempt as exhausted model
+            // fallbacks. This was a single resume. Keep other kernel failures
+            // (cancellation, suppression, reservation, dispatch uncertainty) intact.
+            if (attemptFailure &&
+                error instanceof Error &&
+                error.message.startsWith("Subagent could not launch with any configured model."))
+                throw attemptFailure.cause;
+            throw error;
         }
         finally {
             prune(task.id);

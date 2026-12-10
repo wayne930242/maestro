@@ -194,6 +194,32 @@ test("adoption resumes an agy file with the new adapter on the original kernel",
 		}
 	}));
 
+test("a failed resume after reload preserves the adapter's reason", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			const input = agy.input();
+			const first = await f.session.spawnPi(input);
+			await f.session.supervise(first, input.task);
+			const adopted = createDefaultRunSession(f.options, f.session);
+			await assert.rejects(
+				adopted.resumePi({
+					name: "again",
+					taskId: "resume-error",
+					sessionPath: first.sessionId,
+					message: "",
+				}),
+				{
+					message:
+						"An agy resume needs a message: agy started without one waits for input and never ends the run.",
+				},
+			);
+			assert.equal(adopted.getTask("resume-error"), undefined);
+		} finally {
+			await agy.close();
+		}
+	}));
+
 test("missing transcript model never substitutes the requested model", () =>
 	fixture(async (f) => {
 		const agy = agyRuns(f);

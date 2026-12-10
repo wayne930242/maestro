@@ -671,6 +671,7 @@ export function createDefaultRunSession(
 		task,
 		...opts
 	}: ResumeOptions & { task: Task }) {
+		let attemptFailure: { cause: unknown } | undefined;
 		try {
 			return await state.kernel.spawn(task, {
 				role: {
@@ -682,9 +683,28 @@ export function createDefaultRunSession(
 				},
 				persistent: false,
 				candidates: [],
-				spawnAttempt: (_spawn, _index, acquisitionSignal) =>
-					acquireResume({ ...opts, acquisitionSignal }, task),
+				async spawnAttempt(_spawn, _index, acquisitionSignal) {
+					try {
+						return await acquireResume({ ...opts, acquisitionSignal }, task);
+					} catch (cause) {
+						attemptFailure = { cause };
+						throw cause;
+					}
+				},
 			});
+		} catch (error) {
+			// A legacy kernel wraps a failed prepared attempt as exhausted model
+			// fallbacks. This was a single resume. Keep other kernel failures
+			// (cancellation, suppression, reservation, dispatch uncertainty) intact.
+			if (
+				attemptFailure &&
+				error instanceof Error &&
+				error.message.startsWith(
+					"Subagent could not launch with any configured model.",
+				)
+			)
+				throw attemptFailure.cause;
+			throw error;
 		} finally {
 			prune(task.id);
 		}
