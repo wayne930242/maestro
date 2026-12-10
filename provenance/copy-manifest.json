@@ -541,8 +541,8 @@
 			"blob": "f9a3c1fee57a589b3c0d6279e8cb9008869efbed",
 			"archive": "provenance/upstream/maestro/core/routing.ts",
 			"owned_change": {
-				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models.",
-				"blob": "8fe0b5674a812ba58a31ec231b644cf2500da617"
+				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models. | Report only transcript-observed agy models.",
+				"blob": "aefc35a9caeba48d4e5932f3109ae6a772f7d627"
 			}
 		},
 		{
@@ -702,8 +702,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr.",
-				"blob": "427c2b64d800905bb16b03539db465475ca60b5d"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models.",
+				"blob": "9bc969bca67384e5666ee7273922cf6d4d0ba173"
 			}
 		},
 		{
@@ -824,8 +824,8 @@
 			"blob": "6f6b9abaa63abcb6443fbbc00a2d22a002d2b44a",
 			"archive": "provenance/upstream/pi-extension/subagents/delivery.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Record Pi project trust for the launched cwd and relay the decision.",
-				"blob": "bcb822be6681e7bc4d2b3b576a2bb850e6a35121"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Record Pi project trust for the launched cwd and relay the decision. | Report only transcript-observed agy models.",
+				"blob": "64d1e99b9d8c65fd7aea37d3f7f3f10534fcf39a"
 			}
 		},
 		{
@@ -893,8 +893,8 @@
 			"blob": "529179ef4077c7d32852aeb5d1d136032f59d4d6",
 			"archive": "provenance/upstream/pi-extension/subagents/presentation.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking",
-				"blob": "5d6c21a2a8e574c9db3f58a3e3a51c3e11251778"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Report only transcript-observed agy models.",
+				"blob": "6bb8788bcd0f9026b3544a866a94399c84dd76d5"
 			}
 		},
 		{

@@ -165,6 +165,7 @@ export function readAgyTranscript(path) {
         return { userInputs: 0 };
     }
     let finalText;
+    let model;
     let userInputs = 0;
     for (const line of lines) {
         if (!line.trim())
@@ -185,13 +186,19 @@ export function readAgyTranscript(path) {
         if (step.type === "USER_INPUT") {
             userInputs++;
             finalText = undefined;
+            model = undefined;
         }
-        else if (step.type === "PLANNER_RESPONSE" &&
-            !callsTools &&
-            content?.trim())
-            finalText = content;
+        else if (step.type === "PLANNER_RESPONSE") {
+            model = textField(step.model);
+            if (!callsTools && content?.trim())
+                finalText = content;
+        }
     }
-    return finalText === undefined ? { userInputs } : { finalText, userInputs };
+    return {
+        userInputs,
+        ...(finalText !== undefined && { finalText }),
+        ...(model && { model }),
+    };
 }
 /** The task as agy's first user message; never a system prompt. */
 export function buildAgyBrief(input) {

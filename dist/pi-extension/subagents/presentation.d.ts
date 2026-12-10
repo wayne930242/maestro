@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { RunCancellation } from "../../maestro/core/types.ts";
-import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
+import { type ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
 import type { WorktreeHandoff } from "../../maestro/core/worktree.ts";
 import type { PiSpawnedAttempt } from "../../maestro/runtime/pi-run-session-types.ts";
 import { type AcceptOutcome } from "../../maestro/core/accept.ts";

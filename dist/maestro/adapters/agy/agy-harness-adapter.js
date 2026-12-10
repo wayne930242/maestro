@@ -9,6 +9,8 @@
 // drives it turn by turn), its system prompt is never replaced (the brief is
 // its first user message), and at most AGY_MAX_CHILDREN run at once.
 import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { accessSync, constants, mkdirSync, realpathSync, statSync, utimesSync, writeFileSync, } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
@@ -184,6 +186,7 @@ export class AgyHarnessAdapter {
         let pane;
         let child;
         try {
+            const model = await agyModel(this.options.command ?? "agy", run.model, details.acquisitionSignal);
             writeJsonAtomic(runFile, run);
             const promptFile = join(artifacts, "context", `${base}-agy-${timestampForFile(false)}.md`);
             mkdirSync(dirname(promptFile), { recursive: true });
@@ -196,6 +199,7 @@ export class AgyHarnessAdapter {
             const startTime = Date.now();
             child = {
                 harness: "agy",
+                requestedModelId: model.id,
                 id: run.id,
                 name: run.name,
                 task: details.task,
@@ -217,7 +221,7 @@ export class AgyHarnessAdapter {
                 ...(run.transcriptPath && { transcriptPath: run.transcriptPath }),
             };
             const trustedCwd = realpathSync.native(run.cwd);
-            const command = this.command(run, runFile, pane, promptFile, trustedCwd);
+            const command = this.command(run, runFile, pane, promptFile, trustedCwd, model);
             try {
                 child.launchScriptFile = await operations.runScript(pane, command, {
                     scriptPath: child.launchScriptFile,
@@ -252,18 +256,18 @@ export class AgyHarnessAdapter {
             throw error;
         }
     }
-    command(run, runFile, pane, promptFile, trustedCwd) {
+    command(run, runFile, pane, promptFile, trustedCwd, model) {
         const agy = [
             shellQuote(this.options.command ?? "agy"),
             "--settings",
-            shellQuote(JSON.stringify({ trustedWorkspaces: [trustedCwd] })),
+            shellQuote(JSON.stringify({ trustedWorkspaces: [trustedCwd], model: model.label })),
             ...(run.conversationId
                 ? ["--conversation", shellQuote(run.conversationId)]
                 : []),
             "-i",
             `"$(cat ${shellQuote(promptFile)})"`,
             "--model",
-            shellQuote(run.model),
+            shellQuote(model.id),
             ...(run.effort ? ["--effort", shellQuote(run.effort)] : []),
         ].join(" ");
         return (`cd ${shellQuote(run.cwd)} && ` +
@@ -577,9 +581,22 @@ export class AgyHarnessAdapter {
     }
     async collect(child, result) {
         this.learn(child);
-        const message = child.transcriptPath
-            ? readAgyTranscript(child.transcriptPath).finalText
+        const transcript = child.transcriptPath
+            ? readAgyTranscript(child.transcriptPath)
             : undefined;
+        const message = transcript?.finalText;
+        if (transcript?.model &&
+            transcript.userInputs >= child.expectedUserInputs &&
+            child.runtimePlan) {
+            const model = `${AGY_PROVIDER}/${transcript.model}`;
+            child.runtimePlan = {
+                ...child.runtimePlan,
+                observed: { model },
+                ...(transcript.model !== child.requestedModelId && {
+                    runtimeMismatch: `Resolved model ${child.runtimePlan.model} but child reported ${model}`,
+                }),
+            };
+        }
         // The transcript's final message is the answer, block or not; the pane
         // is read only when the transcript has none.
         let final = message ? parseAgyFinal(message) : { kind: "none" };
@@ -615,6 +632,20 @@ export class AgyHarnessAdapter {
         }
         return evidence;
     }
+}
+/** The interactive CLI restores settings.model by display name, not by ID. */
+async function agyModel(command, requested, signal) {
+    const { stdout } = await promisify(execFile)(command, ["models"], {
+        timeout: 15_000,
+        signal,
+        encoding: "utf8",
+    });
+    for (const line of stdout.split(/\r?\n/)) {
+        const [id, label] = line.split("\t");
+        if (id && label && (requested === id || requested === label))
+            return { id, label };
+    }
+    throw new Error(`agy models did not list ${JSON.stringify(requested)}; the child was not launched.`);
 }
 /** Written by agy inside one of its own subagents: not the run's conversation. */
 function foreign(record) {

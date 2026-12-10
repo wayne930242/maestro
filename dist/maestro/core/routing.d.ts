@@ -76,6 +76,8 @@ export declare function parseExactModelRef(reference: string): {
  * its authentication or its model scope.
  */
 export declare const AGY_PROVIDER = "agy";
+/** A requested agy model is not evidence that its interactive CLI used it. */
+export declare function usedRuntimeModel(plan?: ResolvedRuntimePlan): string | undefined;
 export declare function isAgyModelRef(reference: string): boolean;
 export type AgyEffort = "none" | "low" | "medium" | "high" | "xhigh" | "max";
 /** agy's `--effort` for an explicitly chosen thinking level; inherited thinking passes none. */

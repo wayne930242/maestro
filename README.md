@@ -118,10 +118,12 @@ A worktree handoff, which the user drives, is left to ask as usual.
 ## agy children
 
 A `subagent` whose model is `agy/<model>` (for example `agy/Gemini 3.8 Flash (Medium)`) launches the unmodified Antigravity CLI in its own Herdr pane:
-`agy -i "<brief>" --model <model>`, plus `--effort` when the request or role sets `thinking` explicitly (`off` maps to `none`, `minimal` to `low`).
+`agy --settings <session settings> -i "<brief>" --model <id>`, plus `--effort` when the request or role sets `thinking` explicitly (`off` maps to `none`, `minimal` to `low`).
 agy owns its model list and its login, so `agy/` refs skip Pi's model registry, authentication and model scope.
 Maestro passes the child's physical working directory as the sole `trustedWorkspaces` entry in agy's session-only `--settings`; it does not change the user's saved workspaces or approve commands.
 The launch script records the trusted directory.
+Maestro resolves the requested ID or display name with `agy models` and sets `model` to its display name in the same session settings: agy 1.5.27's interactive mode can keep the user's previous model when given just `--model <id>`.
+“Model used” comes only from the last `PLANNER_RESPONSE.model` in the current transcript turn; a different ID produces a warning, and a missing ID leaves the used model unreported.
 Maestro never reads agy's credentials, passes `--dangerously-skip-permissions`, or replaces agy's system prompt: the brief is agy's first user message.
 Each run is one whole task; Pi never drives agy turn by turn.
 

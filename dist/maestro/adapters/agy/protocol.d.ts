@@ -73,6 +73,8 @@ export declare function parseAgyFinal(message: string): AgyFinal;
  */
 export declare function parsePaneFinal(screen: string, lastSent?: string): AgyFinal;
 export interface AgyTranscriptTail {
+    /** Model recorded on this turn's last planner response, including tool calls. */
+    model?: string;
     /** Content of the last model response with content after the last user input. */
     finalText?: string;
     /** User inputs seen, the launch's and each steer's. */

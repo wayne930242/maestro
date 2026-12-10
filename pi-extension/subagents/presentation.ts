@@ -1,6 +1,9 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { RunCancellation } from "../../maestro/core/types.ts";
-import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
+import {
+	usedRuntimeModel,
+	type ResolvedRuntimePlan,
+} from "../../maestro/core/routing.ts";
 import type { WorktreeHandoff } from "../../maestro/core/worktree.ts";
 import type { PiSpawnedAttempt } from "../../maestro/runtime/pi-run-session-types.ts";
 import {
@@ -594,8 +597,7 @@ export function resolveResultPresentation(
 		result.runtimePlan?.requestedModel ??
 		result.runtimePlan?.model;
 	// The observed model comes from the child's transcript.
-	const usedModel =
-		result.runtimePlan?.observed?.model ?? result.runtimePlan?.model;
+	const usedModel = usedRuntimeModel(result.runtimePlan);
 	const elapsed = formatElapsed(result.elapsed);
 
 	let message: ParentMessage;

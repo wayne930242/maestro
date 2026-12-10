@@ -92,6 +92,7 @@ async function using(
 	);
 	const slots = join(world.root, "slots");
 	const adapter = new AgyHarnessAdapter({
+		command: join(world.bin, "agy"),
 		surface: provider,
 		operations,
 		parent: {
@@ -158,7 +159,7 @@ describe("agy harness adapter", () => {
 			assert.match(command, /MAESTRO_AGY_PANE='fake-surface-1'/);
 			assert.match(
 				command,
-				/'agy' --settings '[^']+' -i "\$\(cat '[^']+\.md'\)" --model 'Gemini 3\.8 Flash \(Medium\)'; echo '__SUBAGENT_DONE_'\$\?'__'$/,
+				/\/agy' --settings '[^']+' -i "\$\(cat '[^']+\.md'\)" --model 'gemini-flash-medium'; echo '__SUBAGENT_DONE_'\$\?'__'$/,
 			);
 			// Never a permission bypass, a system prompt or a per-turn input stream.
 			assert.doesNotMatch(
@@ -179,7 +180,7 @@ describe("agy harness adapter", () => {
 			assert.equal(launch.run, handle.sessionId);
 			assert.deepEqual(
 				JSON.parse(launch.args[launch.args.indexOf("--settings") + 1]),
-				{ trustedWorkspaces: [world.root] },
+				{ trustedWorkspaces: [world.root], model: "Gemini 3.8 Flash (Medium)" },
 			);
 			// The brief is the first user message: protocol, then the task; no role body.
 			const brief = launch.args[launch.args.indexOf("-i") + 1];

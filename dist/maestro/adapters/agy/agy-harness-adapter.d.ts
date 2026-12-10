@@ -8,6 +8,7 @@ import type { PiLaunchOperations } from "../pi/launch-operations.ts";
 /** The adapter's live child: the Pi run record's shape plus agy's own facts. */
 export interface AgyRunningChild {
     harness: "agy";
+    requestedModelId: string;
     launchFailure?: string;
     id: string;
     name: string;

@@ -1,6 +1,7 @@
 import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import type { ResolvedRuntimePlan } from "../../maestro/core/routing.ts";
 import type { PiLaunchInput } from "../../maestro/runtime/pi-run-session-types.ts";
@@ -30,6 +31,7 @@ const agyPlan: ResolvedRuntimePlan = {
 
 function agyRuns(f: Fixture) {
 	const world = agyWorld();
+	f.options.agyCommand = join(world.bin, "agy");
 	let env: NodeJS.ProcessEnv = {};
 	const finished: Promise<unknown>[] = [];
 	const runScript = f.operations.runScript;
@@ -95,7 +97,7 @@ test("an agy/<model> run delivers its report block as the child's result", () =>
 			assert.equal(f.session.getRecord(input.task.id), record);
 			assert.match(
 				f.commands[0],
-				/'agy' --settings '[^']+' -i .* --model 'gemini-pro';/,
+				/\/agy' --settings '[^']+"model":"Gemini Pro"\}' -i .* --model 'gemini-pro';/,
 			);
 			await f.session.supervise(handle, input.task);
 			assert.equal(agy.sent.length, 1);
@@ -106,9 +108,12 @@ test("an agy/<model> run delivers its report block as the child's result", () =>
 			assert.equal(details.exitCode, 0);
 			assert.match(details.sessionFile ?? "", /\.agy\.json$/);
 			assert.equal(details.runtimePlan?.model, "agy/gemini-pro");
+			assert.equal(details.runtimePlan?.observed?.model, "agy/fake-agy-model");
+			assert.match(content, /Model used: agy\/fake-agy-model/);
+			assert.match(content, /Runtime warning: .*gemini-pro.*fake-agy-model/);
 			assert.deepEqual(
 				details.attempts?.map((a) => a.model),
-				["agy/gemini-pro"],
+				["agy/fake-agy-model"],
 			);
 		} finally {
 			await agy.close();
@@ -143,6 +148,22 @@ test("a question block asks the parent; resume carries the answer to the same co
 			assert.equal(result.customType, "subagent_result");
 			assert.match(result.content, /Kept it\./);
 			assert.equal(result.details.sessionFile, resumed.sessionId);
+		} finally {
+			await agy.close();
+		}
+	}));
+
+test("missing transcript model never substitutes the requested model", () =>
+	fixture(async (f) => {
+		const agy = agyRuns(f);
+		try {
+			agy.env({ FAKE_AGY_MODEL: "" });
+			const input = agy.input();
+			const handle = await f.session.spawnPi(input);
+			await f.session.supervise(handle, input.task);
+			const msg = agy.sent[0].message;
+			assert.doesNotMatch(msg.content, /Model used:/);
+			assert.equal(msg.details.attempts?.[0].model, undefined);
 		} finally {
 			await agy.close();
 		}

@@ -1,3 +1,4 @@
+import { usedRuntimeModel, } from "../../maestro/core/routing.js";
 import { abbreviateMiddle, encodeHostValue, HOST_ERROR_CHARS, HOST_PATH_CHARS, HOST_VALUE_CHARS, jsonArgument, oneLine, REPORT_DELIMITER, shellArgument, } from "../../maestro/core/host-text.js";
 import { isString } from "../../maestro/core/config/type-guards.js";
 import { ACCEPT_PARENT_OUTPUT_CHARS, describeAcceptVerdict, outputTail, } from "../../maestro/core/accept.js";
@@ -337,7 +338,7 @@ export function resolveResultPresentation(result, name, runtimeMismatch) {
         result.runtimePlan?.requestedModel ??
         result.runtimePlan?.model;
     // The observed model comes from the child's transcript.
-    const usedModel = result.runtimePlan?.observed?.model ?? result.runtimePlan?.model;
+    const usedModel = usedRuntimeModel(result.runtimePlan);
     const elapsed = formatElapsed(result.elapsed);
     let message;
     if (result.errorMessage) {

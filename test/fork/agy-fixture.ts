@@ -26,6 +26,7 @@ const { appendFileSync, mkdirSync, writeFileSync, readdirSync } = require("node:
 const { execSync } = require("node:child_process");
 const { join } = require("node:path");
 const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === "models") { console.log("gemini-flash-medium\\tGemini 3.8 Flash (Medium)\\ngemini-pro\\tGemini Pro"); process.exit(0); }
 const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
 const log = process.env.FAKE_AGY_LOG;
 mkdirSync(log, { recursive: true });
@@ -43,7 +44,7 @@ const step = (type, extra) => appendFileSync(transcriptPath, JSON.stringify({ ty
 const prompt = flag("-i");
 if (prompt !== undefined) step("USER_INPUT", { source: "USER_EXPLICIT", content: "<USER_REQUEST>\\n" + prompt + "\\n</USER_REQUEST>" });
 step("PLANNER_RESPONSE", { source: "MODEL", content: "", tool_calls: [{ name: "run_command" }] });
-step("PLANNER_RESPONSE", { source: "MODEL", model: "fake-agy-model", content: process.env.FAKE_AGY_REPLY ?? "done" });
+step("PLANNER_RESPONSE", { source: "MODEL", model: process.env.FAKE_AGY_MODEL ?? "fake-agy-model", content: process.env.FAKE_AGY_REPLY ?? "done" });
 hook({ hookEventName: "Stop", fullyIdle: process.env.FAKE_AGY_IDLE !== "0", terminationReason: process.env.FAKE_AGY_REASON ?? "NO_TOOL_CALL", ...(process.env.FAKE_AGY_ERROR ? { error: process.env.FAKE_AGY_ERROR } : {}) });
 `;
 

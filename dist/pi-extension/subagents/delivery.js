@@ -331,6 +331,19 @@ export function createDelivery({ runtime, updateWidget, startPersistentStopTimeo
                 evidence: [
                     result.worktree ? worktreeHandoffFields(result.worktree) : [],
                     sessionFields(result.sessionFile),
+                    ...(record.harness === "agy" && record.runtimePlan?.observed?.model
+                        ? [[hostLine `Model used: ${record.runtimePlan.observed.model}`]]
+                        : []),
+                    ...(record.harness === "agy" && record.runtimePlan?.runtimeMismatch
+                        ? [
+                            [
+                                hostLine `Runtime warning: ${record.runtimePlan.runtimeMismatch}`,
+                            ],
+                        ]
+                        : []),
+                    ...(record.launchTrust
+                        ? [[hostLine `Project trust: ${record.launchTrust}`]]
+                        : []),
                 ],
             }, details);
         }

@@ -35,6 +35,11 @@ export function parseExactModelRef(reference) {
  * its authentication or its model scope.
  */
 export const AGY_PROVIDER = "agy";
+/** A requested agy model is not evidence that its interactive CLI used it. */
+export function usedRuntimeModel(plan) {
+    return (plan?.observed?.model ??
+        (plan?.provider === AGY_PROVIDER ? undefined : plan?.model));
+}
 // weihung fork: agy harness
 export function isAgyModelRef(reference) {
     return parseExactModelRef(reference)?.provider === AGY_PROVIDER;

@@ -17,7 +17,7 @@ import { projectActivity } from "../core/activity.js";
 import { markCompletionDetected, markCompleted, markFailed, markDelivery, observeActivity, projectLifecycle, } from "../core/lifecycle.js";
 import { FileWakeRegistry } from "../core/wake.js";
 import { SupervisionCoordinator } from "../core/supervision.js";
-import { AGY_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, } from "../core/routing.js";
+import { AGY_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, usedRuntimeModel, } from "../core/routing.js";
 import { childModelScope } from "../adapters/pi/launch-command.js";
 import { loadPaneConfig } from "../core/config/pane-config.js";
 import { DelegatedMarkers } from "./delegated-marker.js";
@@ -619,11 +619,12 @@ export function createDefaultRunSession(options, previous) {
                 };
                 // Every spawned attempt, a failed fallback's too: a host that books a
                 // run's spend reads each attempt's file, not only the last one's.
-                const attemptModel = child.runtimePlan?.observed?.model ??
-                    child.runtimePlan?.model ??
+                const attemptModel = usedRuntimeModel(child.runtimePlan) ??
                     (observedRuntime.provider && observedRuntime.modelId
                         ? `${observedRuntime.provider}/${observedRuntime.modelId}`
-                        : attempts.at(-1));
+                        : agy
+                            ? undefined
+                            : attempts.at(-1));
                 spawned.push({
                     ...(attemptModel !== undefined && { model: attemptModel }),
                     sessionFile: child.sessionFile,
@@ -640,7 +641,7 @@ export function createDefaultRunSession(options, previous) {
                         attempt: Math.max(1, attempts.length),
                         role: child.agent,
                         requestedModel: task.requestedModel ?? child.runtimePlan?.requestedModel,
-                        model: child.runtimePlan?.observed?.model ?? child.runtimePlan?.model,
+                        model: usedRuntimeModel(child.runtimePlan),
                         thinking: child.runtimePlan?.thinking,
                         elapsedSec: entry.completed.elapsed,
                         outcome: ledgerOutcome(result, evidence, exitCode, cancelledInCheck),

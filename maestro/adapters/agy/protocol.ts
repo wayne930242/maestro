@@ -197,6 +197,8 @@ function afterLast(screen: string, sent: string): string {
 }
 
 export interface AgyTranscriptTail {
+	/** Model recorded on this turn's last planner response, including tool calls. */
+	model?: string;
 	/** Content of the last model response with content after the last user input. */
 	finalText?: string;
 	/** User inputs seen, the launch's and each steer's. */
@@ -217,6 +219,7 @@ export function readAgyTranscript(path: string): AgyTranscriptTail {
 		return { userInputs: 0 };
 	}
 	let finalText: string | undefined;
+	let model: string | undefined;
 	let userInputs = 0;
 	for (const line of lines) {
 		if (!line.trim()) continue;
@@ -235,14 +238,17 @@ export function readAgyTranscript(path: string): AgyTranscriptTail {
 		if (step.type === "USER_INPUT") {
 			userInputs++;
 			finalText = undefined;
-		} else if (
-			step.type === "PLANNER_RESPONSE" &&
-			!callsTools &&
-			content?.trim()
-		)
-			finalText = content;
+			model = undefined;
+		} else if (step.type === "PLANNER_RESPONSE") {
+			model = textField(step.model);
+			if (!callsTools && content?.trim()) finalText = content;
+		}
 	}
-	return finalText === undefined ? { userInputs } : { finalText, userInputs };
+	return {
+		userInputs,
+		...(finalText !== undefined && { finalText }),
+		...(model && { model }),
+	};
 }
 
 /** The task as agy's first user message; never a system prompt. */

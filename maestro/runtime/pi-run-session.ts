@@ -62,6 +62,7 @@ import {
 	isThinkingLevel,
 	resolveRuntimePlan,
 	resolveRuntimePlans,
+	usedRuntimeModel,
 	type ResolvedRuntimePlan,
 } from "../core/routing.ts";
 import { childModelScope } from "../adapters/pi/launch-command.ts";
@@ -877,11 +878,12 @@ export function createDefaultRunSession(
 				// Every spawned attempt, a failed fallback's too: a host that books a
 				// run's spend reads each attempt's file, not only the last one's.
 				const attemptModel =
-					child.runtimePlan?.observed?.model ??
-					child.runtimePlan?.model ??
+					usedRuntimeModel(child.runtimePlan) ??
 					(observedRuntime.provider && observedRuntime.modelId
 						? `${observedRuntime.provider}/${observedRuntime.modelId}`
-						: attempts.at(-1));
+						: agy
+							? undefined
+							: attempts.at(-1));
 				spawned.push({
 					...(attemptModel !== undefined && { model: attemptModel }),
 					sessionFile: child.sessionFile,
@@ -899,8 +901,7 @@ export function createDefaultRunSession(
 						role: child.agent,
 						requestedModel:
 							task.requestedModel ?? child.runtimePlan?.requestedModel,
-						model:
-							child.runtimePlan?.observed?.model ?? child.runtimePlan?.model,
+						model: usedRuntimeModel(child.runtimePlan),
 						thinking: child.runtimePlan?.thinking,
 						elapsedSec: entry.completed.elapsed,
 						outcome: ledgerOutcome(
