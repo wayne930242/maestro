@@ -7,6 +7,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -694,6 +695,25 @@ describe("agy harness adapter", () => {
 					message: " \n",
 				}),
 				/An agy resume needs a message/,
+			);
+		}));
+
+	it("starts a symlinked cwd with the exact trusted workspace spelling", () =>
+		using(async ({ world, scripts, spawn, finished }) => {
+			const target = join(world.root, "trusted project");
+			const alias = join(world.root, "alias");
+			mkdirSync(target);
+			symlinkSync(target, alias, "dir");
+			await spawn("ok", {
+				resolvedLaunch: { cwd: alias, runtimePlan: plan() },
+			});
+			await Promise.all(finished);
+			const { args } = world.launches()[0];
+			const settings = JSON.parse(args[args.indexOf("--settings") + 1]);
+			assert.deepEqual(settings.trustedWorkspaces, [target]);
+			assert.ok(
+				scripts[0].command.startsWith(`cd '${target}' && `),
+				scripts[0].command,
 			);
 		}));
 

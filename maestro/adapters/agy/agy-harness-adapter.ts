@@ -463,7 +463,7 @@ export class AgyHarnessAdapter implements HarnessAdapter {
 			...(run.effort ? ["--effort", shellQuote(run.effort)] : []),
 		].join(" ");
 		return (
-			`cd ${shellQuote(run.cwd)} && ` +
+			`cd ${shellQuote(trustedCwd)} && ` +
 			`${AGY_RUN_ENV}=${shellQuote(runFile)} ${AGY_PANE_ENV}=${shellQuote(pane)} ${agy}; ` +
 			`echo '__SUBAGENT_DONE_'$?'__'`
 		);
