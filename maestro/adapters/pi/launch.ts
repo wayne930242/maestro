@@ -878,6 +878,7 @@ function prepareLaunchTrust(
 		return trustPiLaunch(
 			childAgentDir(artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR),
 			artifacts.targetCwd,
+			artifacts.localAgentDir !== null,
 		);
 }
 

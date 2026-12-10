@@ -2,6 +2,7 @@ import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
 import {
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	realpathSync,
@@ -343,6 +344,36 @@ test("a symlinked child cwd is looked up by the physical path Pi reports", () =>
 		assert.equal(projectMemoryConsented(dirs.agentDir, link), true);
 	});
 });
+
+test("a symlinked trust store updates the existing dotfiles target in place", () =>
+	withConsentRoot(({ agentDir, cwd, root }) => {
+		mkdirSync(join(cwd, ".pi", "skills"), { recursive: true });
+		const target = join(root, "dotfiles.json");
+		const link = join(agentDir, "trust.json");
+		writeFileSync(target, JSON.stringify({ [agentDir]: false }));
+		const inode = lstatSync(target).ino;
+		symlinkSync(target, link);
+		assert.equal(trustPiLaunch(agentDir, cwd), `trusted ${cwd} at launch`);
+		assert.ok(lstatSync(link).isSymbolicLink());
+		assert.equal(lstatSync(target).ino, inode);
+		assert.deepEqual(JSON.parse(readFileSync(target, "utf8")), {
+			[cwd]: true,
+			[agentDir]: false,
+		});
+	}));
+
+test("a project-local symlinked trust store cannot redirect a write outside its agent directory", () =>
+	withConsentRoot(({ agentDir, cwd, root }) => {
+		mkdirSync(join(cwd, ".pi", "skills"), { recursive: true });
+		const target = join(root, "other.json");
+		writeFileSync(target, "{}");
+		symlinkSync(target, join(agentDir, "trust.json"));
+		assert.throws(
+			() => trustPiLaunch(agentDir, cwd, true),
+			/outside its agent directory/,
+		);
+		assert.equal(readFileSync(target, "utf8"), "{}");
+	}));
 
 for (const policy of ["never", "always"] as const) {
 	test(`Pi defaultProjectTrust=${policy} needs no saved decision`, () =>

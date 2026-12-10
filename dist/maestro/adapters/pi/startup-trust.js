@@ -1,6 +1,6 @@
-import { copyFileSync, existsSync, mkdtempSync, realpathSync, renameSync, rmSync, } from "node:fs";
+import { closeSync, constants, copyFileSync, existsSync, fstatSync, ftruncateSync, lstatSync, mkdtempSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync, } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import * as pi from "@earendil-works/pi-coding-agent";
 /** The peer's own lock, with the same lock path and retry window as ProjectTrustStore. */
 function lockTrustStore(agentDir, file) {
@@ -25,7 +25,7 @@ function lockTrustStore(agentDir, file) {
 }
 /** Pi exposes get/set but not set-if-undecided. Recheck and edit a private copy
  * with Pi's store under the real store's lock; publish only the completed edit. */
-export function trustPiLaunch(agentDir, cwd) {
+export function trustPiLaunch(agentDir, cwd, projectLocal = false) {
     if (!pi.hasTrustRequiringProjectResources?.(cwd))
         return undefined;
     let path;
@@ -54,19 +54,50 @@ export function trustPiLaunch(agentDir, cwd) {
     const release = lockTrustStore(agentDir, file);
     try {
         const stage = mkdtempSync(join(agentDir, ".maestro-trust-"));
+        let target;
         try {
             const staged = join(stage, "trust.json");
-            if (existsSync(file))
+            // Keep a user's dotfiles link. Resolve it once: the file we read and
+            // validated must be the one we update. A dangling link names no store.
+            const linked = lstatSync(file, {
+                throwIfNoEntry: false,
+            })?.isSymbolicLink()
+                ? realpathSync.native(file)
+                : undefined;
+            if (linked && projectLocal) {
+                // A checkout can supply its own .pi/agent, but not redirect this
+                // unattended write to a store outside that directory.
+                const rel = relative(realpathSync.native(agentDir), linked);
+                if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel))
+                    throw new Error(`Project-local Pi trust store links outside its agent directory: ${file}`);
+            }
+            if (linked) {
+                target = openSync(linked, constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+                const stat = fstatSync(target);
+                if (!stat.isFile() || (projectLocal && stat.nlink !== 1))
+                    throw new Error(`Pi trust link must name a regular trust store: ${file}`);
+                writeFileSync(staged, readFileSync(target));
+            }
+            else if (existsSync(file))
                 copyFileSync(file, staged);
             const store = new pi.ProjectTrustStore(stage);
             const nearest = store.get(path);
             if (nearest !== null)
                 return nearest ? undefined : refused;
             store.set(path, true);
-            renameSync(staged, file);
+            if (target !== undefined) {
+                const bytes = readFileSync(staged);
+                for (let offset = 0; offset < bytes.length;)
+                    offset += writeSync(target, bytes, offset, bytes.length - offset, offset);
+                ftruncateSync(target, bytes.length);
+            }
+            else
+                renameSync(staged, file);
             return `trusted ${path} at launch`;
         }
         finally {
+            if (target !== undefined)
+                closeSync(target);
             rmSync(stage, { recursive: true, force: true });
         }
     }

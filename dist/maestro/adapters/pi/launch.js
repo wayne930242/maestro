@@ -510,7 +510,7 @@ function prepareTaskArtifacts(resolved, session, operations) {
 }
 function prepareLaunchTrust(resolved, artifacts) {
     if (!resolved.request.handoff)
-        return trustPiLaunch(childAgentDir(artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR), artifacts.targetCwd);
+        return trustPiLaunch(childAgentDir(artifacts.localAgentDir ?? process.env.PI_CODING_AGENT_DIR), artifacts.targetCwd, artifacts.localAgentDir !== null);
 }
 function buildPiCommand(resolved, artifacts) {
     const { request } = resolved;
