@@ -1,6 +1,7 @@
 import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	realpathSync,
@@ -21,6 +22,7 @@ import {
 	SettingsManager,
 	type ExtensionFactory,
 } from "@earendil-works/pi-coding-agent";
+import { trustPiLaunch } from "../../maestro/adapters/pi/startup-trust.ts";
 import isolatedContext from "../../maestro/adapters/pi/child/isolated-context.ts";
 import {
 	PIFY_CONSENT_FILE,
@@ -341,6 +343,35 @@ test("a symlinked child cwd is looked up by the physical path Pi reports", () =>
 		assert.equal(projectMemoryConsented(dirs.agentDir, link), true);
 	});
 });
+
+for (const policy of ["never", "always"] as const) {
+	test(`Pi defaultProjectTrust=${policy} needs no saved decision`, () =>
+		withConsentRoot(({ agentDir, cwd }) => {
+			mkdirSync(join(cwd, ".pi"));
+			writeFileSync(
+				join(cwd, ".pi", "settings.json"),
+				JSON.stringify({ defaultProjectTrust: "ask" }),
+			);
+			writeFileSync(
+				join(agentDir, "settings.json"),
+				JSON.stringify({ defaultProjectTrust: policy }),
+			);
+			const file = join(agentDir, "trust.json");
+			const result = trustPiLaunch(agentDir, cwd);
+			assert.equal(existsSync(file), false);
+			if (policy === "never")
+				assert.match(result ?? "", /refused.*defaultProjectTrust=never/);
+			else assert.equal(result, undefined);
+			// Pi consults a saved decision before the default, in either direction.
+			const explicit = JSON.stringify({ [cwd]: policy === "never" });
+			writeFileSync(file, explicit);
+			const existing = trustPiLaunch(agentDir, cwd);
+			assert.equal(readFileSync(file, "utf8"), explicit);
+			if (policy === "always")
+				assert.match(existing ?? "", /existing decision retained/);
+			else assert.equal(existing, undefined);
+		}));
+}
 
 test("fresh and resumed Pi trust exactly the launched cwd and preserve a nearer refusal", () =>
 	usingFixture(async (f) => {

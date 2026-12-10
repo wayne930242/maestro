@@ -110,8 +110,10 @@ When the project's memory was approved, the variable is set empty, which `@pify`
 Otherwise it is `0`, which also refuses the project's other `@pify` files in that child, such as the agent definitions `@pify/subagent` and `@pify/swarm` load.
 A value left in the pane's shell never reaches the child.
 Maestro reads the consent file but never writes it, and Pi's own project-trust refusal still wins.
-When Pi itself would ask whether to trust project resources, Maestro records trust for the child's working directory in `<agent dir>/trust.json` before launch or resume, not for the parent directory.
-An existing decision for that directory or its nearest ancestor stands; a refusal is reported without changing it.
+Before launch or resume, a Pi child keeps the nearest saved trust decision for its working directory or any ancestor.
+If project resources need trust and no decision exists, Maestro checks the child's global `defaultProjectTrust` setting.
+With `ask`, Maestro records trust for the child's working directory in `<agent dir>/trust.json`, never for its parent.
+With `always` or `never`, Maestro writes nothing; `never` is reported as a refusal, as is an explicit saved refusal.
 This does not grant consent to project memory.
 A worktree handoff, which the user drives, is left to ask as usual.
 

@@ -43,6 +43,13 @@ export function trustPiLaunch(agentDir, cwd) {
     const decision = new pi.ProjectTrustStore(agentDir).get(path);
     if (decision !== null)
         return decision ? undefined : refused;
+    const policy = pi.SettingsManager.create(path, agentDir, {
+        projectTrusted: false,
+    }).getDefaultProjectTrust?.();
+    if (policy !== "ask")
+        return policy === "never"
+            ? `Pi project trust refused for ${path}; defaultProjectTrust=never`
+            : undefined;
     const file = join(agentDir, "trust.json");
     const release = lockTrustStore(agentDir, file);
     try {
