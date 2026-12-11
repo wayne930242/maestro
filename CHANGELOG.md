@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 (2026-12-11)
+
+Republish of 0.5.3, which was tagged but never reached npm: its release check failed because the resume fix changed six files copied from the H1 pin without recording the owned changes in `provenance/copy-manifest.json`. The packaged code is the same as 0.5.3.
+
 ## 0.5.3 (2026-12-11)
 
 ### Fixes

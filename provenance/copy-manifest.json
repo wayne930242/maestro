@@ -236,8 +236,8 @@
 			"blob": "f282c8e8552990f1abaae8b8364f3a5ea491d0a2",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch-resume.ts",
 			"owned_change": {
-				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision.",
-				"blob": "399e6ead0fe75f68de1cac1667051d1282ec6cd9"
+				"reason": "weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Explain an empty authenticated resume scope (5c0164e). | Restore the saved prompt isolation on resume. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Resume defaults auto-exit from the named role's definition (0.5.3).",
+				"blob": "4a8785e198301158ee6acecc1ecb1d881353decc"
 			}
 		},
 		{
@@ -247,8 +247,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory.",
-				"blob": "ddba1c4a2ca461db13891704794cd123490fa343"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
+				"blob": "c5317292de1821d0158c7c8a38de7ef7856effa4"
 			}
 		},
 		{
@@ -270,8 +270,8 @@
 			"blob": "b329ef6e037d3f9874d1999a616b451fbb210633",
 			"archive": "provenance/upstream/maestro/adapters/pi/pi-harness-adapter.ts",
 			"owned_change": {
-				"reason": "#149: a non-zero exit with no errorMessage and no session messages reads the terminal tail into exitOutput, the read bounded by EXIT_OUTPUT_READ_TIMEOUT_MS. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: a live child's Herdr status reaches its lifecycle; done/idle projects waiting, blocked projects blocked, and without Herdr status Pi's ended turn projects waiting | Filter stale model references from the child scope (a588d22). | Propagate the role isolation setting to Pi launch.",
-				"blob": "d12dd5f70f9603c6803f14cb817cc77a5b31ece0"
+				"reason": "#149: a non-zero exit with no errorMessage and no session messages reads the terminal tail into exitOutput, the read bounded by EXIT_OUTPUT_READ_TIMEOUT_MS. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: a live child's Herdr status reaches its lifecycle; done/idle projects waiting, blocked projects blocked, and without Herdr status Pi's ended turn projects waiting | Filter stale model references from the child scope (a588d22). | Propagate the role isolation setting to Pi launch. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
+				"blob": "c4be995169ab08315e73acf9ae8e0c5369e9cf77"
 			}
 		},
 		{
@@ -690,8 +690,8 @@
 			"blob": "38ce85d8dfcc8bdb09efda9cca40c755a23f8eaf",
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session-types.ts",
 			"owned_change": {
-				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option. | Record Pi project trust for the launched cwd and relay the decision.",
-				"blob": "b7c20a20209d6b835d4ec1325787ca120af12f53"
+				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option. | Record Pi project trust for the launched cwd and relay the decision. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
+				"blob": "e445af0a3a17766e9767894634e601b2935f7efb"
 			}
 		},
 		{
@@ -702,8 +702,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume.",
-				"blob": "42d7b1d7e8f0f4547f5334b52916eedcfe3d6b64"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
+				"blob": "70400c255a0530d644cd44b145b69e66eba4eccc"
 			}
 		},
 		{
@@ -835,8 +835,8 @@
 			"blob": "eb0f5142908b4dedf0f158b455cde6954ea5a76e",
 			"archive": "provenance/upstream/pi-extension/subagents/extension.ts",
 			"owned_change": {
-				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it.",
-				"blob": "9e85b53df3636c933c29d5a1c00044077971229e"
+				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
+				"blob": "ded9d2e5489f4a147ab4bc08ce3e186ef6338025"
 			}
 		},
 		{
