@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3 (2026-12-11)
+
+### Fixes
+- Resuming a Pi child whose named role does not auto-exit (such as `planner`) keeps the role's behaviour: the resume runs with auto-exit off and keeps `subagent_done`, instead of defaulting to auto-exit. Before, 11 of 18 such resumes got a reply with only thinking and exited within seconds. An `autoExit` the caller passes still wins; a session with no known role keeps the old default.
+
 ## 0.5.2 (2026-12-10)
 
 ### Fixes
