@@ -145,6 +145,7 @@ export class PiHarnessAdapter {
             throw new Error("Pi resume restores saved tools; tool overrides are not supported");
         const child = await this.acquireChild({
             kind: "resume",
+            onRolePackDiscovered: this.options.onRolePackDiscovered,
             childEntryPath: this.options.childEntryPath,
             acquisitionSignal: opts.acquisitionSignal,
             name: opts.name,

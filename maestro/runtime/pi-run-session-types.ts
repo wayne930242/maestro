@@ -320,6 +320,7 @@ export interface PiRunSessionInfrastructure {
 }
 // pi-herdr-agents extension
 export interface DefaultRunSessionOptions {
+	onRolePackDiscovered?: import("../core/roles/discovery.ts").RoleDiscoveryOptions["onRolePackDiscovered"];
 	/**
 	 * The terminal host's provider and marker composition. Required unless
 	 * `infrastructure` supplies the closed test composition.

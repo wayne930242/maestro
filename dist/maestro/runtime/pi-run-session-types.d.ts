@@ -269,6 +269,7 @@ export interface PiRunSessionInfrastructure {
     markerSessionReader?: MarkerSessionReader;
 }
 export interface DefaultRunSessionOptions {
+    onRolePackDiscovered?: import("../core/roles/discovery.ts").RoleDiscoveryOptions["onRolePackDiscovered"];
     /**
      * The terminal host's provider and marker composition. Required unless
      * `infrastructure` supplies the closed test composition.

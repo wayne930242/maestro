@@ -1,3 +1,4 @@
+import { ROLE_PACK_DISCOVERY_EVENT } from "../../maestro/core/roles/discovery.ts";
 import { withEncodedToolErrors } from "./tool-boundary.ts";
 import { trackDeferredTools } from "./deferred-tools.ts";
 import type {
@@ -315,6 +316,8 @@ export function createPiExtension(hostOptions: PiHostOptions) {
 				configExamplePath,
 				hostSurface: hostOptions.hostSurface,
 				childEntryPath: hostOptions.childEntryPath,
+				onRolePackDiscovered: (event) =>
+					pi.events.emit(ROLE_PACK_DISCOVERY_EVENT, event),
 				roles: [],
 				forcePolling: supervisionConfig.forcePolling,
 				outcomeLedger: outcomeLedgerConfig.enabled,

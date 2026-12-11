@@ -62,6 +62,7 @@ export interface FreshPiLaunchRequest {
 }
 export interface ResumePiLaunchRequest {
     kind: "resume";
+    onRolePackDiscovered?: import("../../core/roles/discovery.ts").RoleDiscoveryOptions["onRolePackDiscovered"];
     childEntryPath?: string;
     acquisitionSignal?: AbortSignal;
     id?: string;

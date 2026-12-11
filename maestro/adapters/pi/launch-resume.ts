@@ -1,3 +1,5 @@
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { discoverAgentCatalog } from "../../core/roles/discovery.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { getSubagentActivityFile } from "./activity-file.ts";
@@ -70,7 +72,18 @@ export async function launchResumedPiSubagent(
 			`Cannot resume persistent specialist ${request.sessionFile}. Spawn a new specialist instead; persistent sessions retain their evidence but do not revive in v1.`,
 		);
 	}
-	const autoExit = request.behavior?.autoExit ?? true;
+	const role =
+		request.behavior?.autoExit === undefined &&
+		policy.version === 2 &&
+		policy.agent
+			? discoverAgentCatalog({
+					agentConfigDir: getAgentDir(),
+					cwd: process.cwd(),
+					onRolePackDiscovered: request.onRolePackDiscovered,
+				}).agents.find((agent) => agent.name === policy.agent)
+			: undefined;
+	const autoExit =
+		request.behavior?.autoExit ?? (role ? (role.autoExit ?? false) : true);
 	const interactive = request.behavior?.interactive ?? !autoExit;
 	const startTime = Date.now();
 	const artifactDir = join(

@@ -592,6 +592,7 @@ export function createDefaultRunSession(
 	}
 	function adapter(snapshot: PiLaunchSnapshot): PiHarnessAdapter {
 		return new PiHarnessAdapter({
+			onRolePackDiscovered: state.options.onRolePackDiscovered,
 			childEntryPath: state.options.childEntryPath,
 			surface: state.infrastructure.surfaceProvider,
 			paneConfig: snapshot.paneConfig,

@@ -30,6 +30,7 @@ export interface PiSpawnOptions extends SpawnOptions {
     };
 }
 export interface PiHarnessAdapterOptions {
+    onRolePackDiscovered?: import("../../core/roles/discovery.ts").RoleDiscoveryOptions["onRolePackDiscovered"];
     childEntryPath?: string;
     surface: SurfaceProvider;
     paneConfig: PaneConfig;
