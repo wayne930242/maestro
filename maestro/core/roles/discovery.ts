@@ -21,8 +21,6 @@ export interface AgentDefaults {
 	systemPromptMode?: "append" | "replace";
 	sessionMode?: SubagentSessionMode;
 	cwd?: string;
-	// weihung fork: codex harness
-	sandbox?: "read-only" | "workspace-write";
 	body?: string;
 	disableModelInvocation?: boolean;
 }
@@ -105,7 +103,6 @@ function runtimeRole(
 				.map((skill) => skill.trim())
 				.filter(Boolean),
 			cwd: definition.cwd,
-			...(definition.sandbox && { sandbox: definition.sandbox }),
 		},
 		source,
 	};
@@ -227,17 +224,6 @@ function validateCapabilityDeclarations(
 			return `${field} must use a non-empty comma-separated scalar; YAML lists and containers, comments and quotes are unsupported.`;
 		}
 	}
-	// weihung fork: codex harness. A codex child's sandbox is never widened past
-	// workspace-write, and a misspelt one never silently becomes the default.
-	const sandbox = getFrontmatterLines(frontmatter, "sandbox");
-	if (sandbox.length > 1) return "sandbox may be declared only once.";
-	const sandboxValue = sandbox[0]?.slice("sandbox:".length).trim();
-	if (
-		sandboxValue !== undefined &&
-		sandboxValue !== "read-only" &&
-		sandboxValue !== "workspace-write"
-	)
-		return "sandbox must be read-only or workspace-write.";
 	return undefined;
 }
 
@@ -269,11 +255,6 @@ function parseAgentDefinition(
 	const body = content.replace(/^---\n[\s\S]*?\n---\n*/, "").trim();
 	const systemPromptMode = getFrontmatterValue(frontmatter, "system-prompt");
 	const thinking = getFrontmatterValue(frontmatter, "thinking");
-	const sandboxValue = getFrontmatterValue(frontmatter, "sandbox");
-	const sandbox =
-		sandboxValue === "read-only" || sandboxValue === "workspace-write"
-			? sandboxValue
-			: undefined;
 
 	return {
 		name: getFrontmatterValue(frontmatter, "name") ?? fallbackName,
@@ -313,7 +294,6 @@ function parseAgentDefinition(
 			getFrontmatterValue(frontmatter, "session-mode"),
 		),
 		cwd: getFrontmatterValue(frontmatter, "cwd"),
-		...(sandbox && { sandbox }),
 		body: body || undefined,
 		disableModelInvocation:
 			getFrontmatterValue(

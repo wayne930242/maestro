@@ -31,7 +31,7 @@
 		{
 			"kind": "new",
 			"destination": "maestro/adapters/codex/protocol.ts",
-			"reason": "weihung fork: codex harness protocol: run file, sandbox values, --json event reading, brief."
+			"reason": "weihung fork: codex harness protocol: run file, --json event reading, brief."
 		},
 		{
 			"kind": "new",
@@ -540,8 +540,8 @@
 			"blob": "d3662f93bca1af1abd7bd0b68505eec138460f2f",
 			"archive": "provenance/upstream/maestro/core/roles/discovery.ts",
 			"owned_change": {
-				"reason": "Parse isolated role declarations and reject contradictory skills or fork mode. | weihung fork: a role’s sandbox: frontmatter (read-only or workspace-write) reaches Role.defaults.sandbox; any other value is an invalid declaration (codex harness).",
-				"blob": "97f88044292a8f67b1220ba35e62097246201115"
+				"reason": "Parse isolated role declarations and reject contradictory skills or fork mode.",
+				"blob": "3b707202856e5d6c027fecf532e8b485a390261b"
 			}
 		},
 		{
@@ -551,8 +551,8 @@
 			"blob": "f9a3c1fee57a589b3c0d6279e8cb9008869efbed",
 			"archive": "provenance/upstream/maestro/core/routing.ts",
 			"owned_change": {
-				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models. | Report only transcript-observed agy models. | weihung fork: codex/<model> refs resolve without the Pi registry and scope; an explicit thinking level becomes the Codex reasoning effort; a fallback list cannot mix agy, codex and Pi models.",
-				"blob": "06df01f7e9e5adf6f000ecd1982f1160d8fa7599"
+				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models. | Report only transcript-observed agy models. | weihung fork: codex/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy, codex and Pi models.",
+				"blob": "20fb6835d841ffccc83bed59856f365dc29d1390"
 			}
 		},
 		{
@@ -613,8 +613,8 @@
 			"blob": "8cd2d264f055d6e831ed6262c4b4e391375ea361",
 			"archive": "provenance/upstream/maestro/core/types.ts",
 			"owned_change": {
-				"reason": "#149: CompletionEvidence.exitOutput carries a child's last terminal lines when it fails before its session starts. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | Role defaults carry Pi prompt isolation. | weihung fork: Role.defaults.sandbox, a codex child’s codex exec sandbox (codex harness).",
-				"blob": "bf21d8d3a24dfe9623258a0441e19143d4535eb3"
+				"reason": "#149: CompletionEvidence.exitOutput carries a child's last terminal lines when it fails before its session starts. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | Role defaults carry Pi prompt isolation.",
+				"blob": "6445df9a48a429e36981944b6da62fafed03f24e"
 			}
 		},
 		{

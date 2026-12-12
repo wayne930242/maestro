@@ -1171,7 +1171,6 @@
 		"test/fork/agy-run-session.test.ts",
 		"test/fork/agy-subagent-send.test.ts",
 		"test/fork/codex-routing.test.ts",
-		"test/fork/codex-role-sandbox.test.ts",
 		"test/fork/codex-protocol.test.ts",
 		"test/fork/codex-harness.test.ts",
 		"test/fork/codex-run-session.test.ts",

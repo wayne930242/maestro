@@ -5,24 +5,23 @@
 // file holds the answer. The launch line records the exit code and writes
 // the completion sidecar Pi children use, so the parent wakes at once.
 //
-// Codex owns its login and its tools: no token is read, no Pi tool or skill
-// applies, and the sandbox is read-only unless the role asks for
-// workspace-write. `approval_policy="never"` keeps that sandbox binding: with
-// an approval reviewer configured, Codex would otherwise approve its own
-// escalations out of it.
+// Codex governs its own behaviour: its login, tools, sandbox, approvals and
+// reasoning effort come from its own configuration (~/.codex/config.toml).
+// Maestro passes only the model, reads no token, and applies no Pi tool or
+// skill; it launches the run and collects the result, as for agy.
 import { randomUUID } from "node:crypto";
 import { accessSync, constants, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync, } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { isAcquisitionUncertainError } from "../../core/surface-provider.js";
 import { createLifecycle, markCompletionDetected, observePaneInspection, } from "../../core/lifecycle.js";
-import { CODEX_PROVIDER, codexEffort, } from "../../core/routing.js";
+import { CODEX_PROVIDER, } from "../../core/routing.js";
 import { shellQuote } from "../../core/shell.js";
 import { safeName, shellComment, timestampForFile, } from "../pi/launch-command.js";
 import { waitForCompletion } from "../pi/completion.js";
 import { EXIT_OUTPUT_READ_TIMEOUT_MS, EXIT_OUTPUT_SCREEN_LINES, extractExitOutput, readWithin, } from "../pi/exit-output.js";
 import { parseAgyFinal } from "../agy/protocol.js";
-import { CODEX_RUN_ENV, buildCodexBrief, codexEventsFile, codexExitCodeFile, codexExitSidecarFile, codexLastMessageFile, parseCodexSandbox, readCodexEvents, readCodexRunFile, writeJsonAtomic, } from "./protocol.js";
+import { CODEX_RUN_ENV, buildCodexBrief, codexEventsFile, codexExitCodeFile, codexExitSidecarFile, codexLastMessageFile, readCodexEvents, readCodexRunFile, writeJsonAtomic, } from "./protocol.js";
 export class CodexHarnessAdapter {
     name = "codex";
     options;
@@ -54,12 +53,7 @@ export class CodexHarnessAdapter {
         const plan = opts.resolvedLaunch?.runtimePlan;
         if (!plan || plan.provider !== CODEX_PROVIDER)
             throw new Error("A codex child needs a resolved codex/<model> plan.");
-        const requested = opts.role.defaults?.sandbox ?? "read-only";
-        const sandbox = parseCodexSandbox(requested);
-        if (!sandbox)
-            throw new Error(`A codex child's sandbox must be read-only or workspace-write, not ${JSON.stringify(requested)}.`);
         const id = opts.launchIdentity?.id ?? randomUUID();
-        const effort = codexEffort(plan);
         const run = {
             version: 1,
             kind: "maestro-codex-run",
@@ -67,8 +61,6 @@ export class CodexHarnessAdapter {
             name: opts.name,
             cwd: this.childCwd(opts),
             model: plan.modelId,
-            sandbox,
-            ...(effort && { effort }),
         };
         const brief = buildCodexBrief({
             name: opts.name,
@@ -238,10 +230,6 @@ export class CodexHarnessAdapter {
      */
     command(run, runFile, promptFile) {
         const q = shellQuote;
-        const config = (key, value) => [
-            "-c",
-            q(`${key}=${JSON.stringify(value)}`),
-        ];
         const codex = [
             q(this.options.command ?? "codex"),
             "exec",
@@ -250,13 +238,7 @@ export class CodexHarnessAdapter {
             "--skip-git-repo-check",
             "-m",
             q(run.model),
-            // `codex exec resume` takes no -s/-C: the sandbox is set by config
-            // and the working directory by the `cd` before it.
-            ...(run.sessionId
-                ? config("sandbox_mode", run.sandbox)
-                : ["-s", q(run.sandbox)]),
-            ...config("approval_policy", "never"),
-            ...(run.effort ? config("model_reasoning_effort", run.effort) : []),
+            // `codex exec resume` takes no -C: the `cd` before it sets the cwd.
             ...(run.sessionId ? [] : ["-C", q(run.cwd)]),
             "-o",
             q(codexLastMessageFile(runFile)),

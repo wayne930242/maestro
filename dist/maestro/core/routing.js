@@ -39,8 +39,9 @@ export const AGY_PROVIDER = "agy";
 /**
  * The model-ref provider that selects the codex harness: `codex/<model>` runs
  * `codex exec -m <model>` in a Herdr pane instead of a Pi child. Codex owns
- * its model list and login, so these refs never touch Pi's registry, its
- * authentication or its model scope.
+ * its model list, login and configuration (sandbox, approvals, reasoning
+ * effort), so these refs never touch Pi's registry, its authentication or its
+ * model scope, and a requested thinking level is not passed on.
  */
 export const CODEX_PROVIDER = "codex";
 /** A requested agy model is not evidence that its interactive CLI used it. */
@@ -55,17 +56,6 @@ export function isAgyModelRef(reference) {
 // weihung fork: codex harness
 export function isCodexModelRef(reference) {
     return parseExactModelRef(reference)?.provider === CODEX_PROVIDER;
-}
-// weihung fork: codex harness
-/**
- * Codex's `model_reasoning_effort` for an explicitly chosen thinking level;
- * inherited thinking passes none. Levels pass through by name (`off` is
- * `none`): the model refuses an effort it does not support.
- */
-export function codexEffort(plan) {
-    if (plan.thinkingSource === "parent")
-        return undefined;
-    return plan.thinking === "off" ? "none" : plan.thinking;
 }
 // weihung fork: agy harness
 /** agy's `--effort` for an explicitly chosen thinking level; inherited thinking passes none. */

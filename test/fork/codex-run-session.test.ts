@@ -97,7 +97,7 @@ test("a codex/<model> run delivers Codex's last message as the child's result", 
 			assert.equal(record.harness, "codex");
 			assert.match(
 				f.commands[0],
-				/\/codex' exec --json --skip-git-repo-check -m 'gpt-6.3-astra' -s 'read-only' /,
+				/\/codex' exec --json --skip-git-repo-check -m 'gpt-6.3-astra' -C '/,
 			);
 			await f.session.supervise(handle, input.task);
 			assert.equal(codex.sent.length, 1);

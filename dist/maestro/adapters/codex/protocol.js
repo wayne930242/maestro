@@ -10,18 +10,6 @@ export { writeJsonAtomic } from "../agy/protocol.js";
  * Nothing reads it today; it marks the process as a Maestro child for hooks.
  */
 export const CODEX_RUN_ENV = "MAESTRO_CODEX_RUN";
-/** The sandboxes a codex child may run in; never `danger-full-access`. */
-export const CODEX_SANDBOXES = ["read-only", "workspace-write"];
-/** The sandbox a value names, or undefined for anything wider or unknown. */
-export function parseCodexSandbox(value) {
-    switch (value) {
-        case "read-only":
-        case "workspace-write":
-            return value;
-        default:
-            return undefined;
-    }
-}
 // The run file sits beside what its launch line writes.
 /** `codex exec --json` stdout: one event per line. */
 export const codexEventsFile = (runFile) => `${runFile}.events.jsonl`;
@@ -45,16 +33,13 @@ export function readCodexRunFile(path) {
     const id = textField(raw?.id);
     const model = textField(raw?.model);
     const cwd = textField(raw?.cwd);
-    const sandbox = parseCodexSandbox(textField(raw?.sandbox));
     if (!raw ||
         raw.kind !== "maestro-codex-run" ||
         raw.version !== 1 ||
         !id ||
         !model ||
-        !cwd ||
-        !sandbox)
+        !cwd)
         return undefined;
-    const effort = textField(raw.effort);
     const sessionId = textField(raw.sessionId);
     return {
         version: 1,
@@ -63,8 +48,6 @@ export function readCodexRunFile(path) {
         name: textField(raw.name) ?? "codex",
         cwd,
         model,
-        sandbox,
-        ...(effort && { effort }),
         ...(sessionId && { sessionId }),
     };
 }

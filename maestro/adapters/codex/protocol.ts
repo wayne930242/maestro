@@ -18,23 +18,6 @@ export { writeJsonAtomic } from "../agy/protocol.ts";
  */
 export const CODEX_RUN_ENV = "MAESTRO_CODEX_RUN";
 
-/** The sandboxes a codex child may run in; never `danger-full-access`. */
-export const CODEX_SANDBOXES = ["read-only", "workspace-write"] as const;
-export type CodexSandbox = (typeof CODEX_SANDBOXES)[number];
-
-/** The sandbox a value names, or undefined for anything wider or unknown. */
-export function parseCodexSandbox(
-	value: string | undefined,
-): CodexSandbox | undefined {
-	switch (value) {
-		case "read-only":
-		case "workspace-write":
-			return value;
-		default:
-			return undefined;
-	}
-}
-
 /** The run's own record: the path the parent treats as the child's session file. */
 export type CodexRunFile = {
 	version: 1;
@@ -44,9 +27,6 @@ export type CodexRunFile = {
 	cwd: string;
 	/** Codex's own model name (the part after `codex/`). */
 	model: string;
-	sandbox: CodexSandbox;
-	/** `model_reasoning_effort`, set only for an explicit thinking level. */
-	effort?: string;
 	/** Codex's session (thread) id from the events; what a resume continues. */
 	sessionId?: string;
 };
@@ -75,18 +55,15 @@ export function readCodexRunFile(path: string): CodexRunFile | undefined {
 	const id = textField(raw?.id);
 	const model = textField(raw?.model);
 	const cwd = textField(raw?.cwd);
-	const sandbox = parseCodexSandbox(textField(raw?.sandbox));
 	if (
 		!raw ||
 		raw.kind !== "maestro-codex-run" ||
 		raw.version !== 1 ||
 		!id ||
 		!model ||
-		!cwd ||
-		!sandbox
+		!cwd
 	)
 		return undefined;
-	const effort = textField(raw.effort);
 	const sessionId = textField(raw.sessionId);
 	return {
 		version: 1,
@@ -95,8 +72,6 @@ export function readCodexRunFile(path: string): CodexRunFile | undefined {
 		name: textField(raw.name) ?? "codex",
 		cwd,
 		model,
-		sandbox,
-		...(effort && { effort }),
 		...(sessionId && { sessionId }),
 	};
 }

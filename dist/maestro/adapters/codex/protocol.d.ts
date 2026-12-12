@@ -4,11 +4,6 @@ export { writeJsonAtomic } from "../agy/protocol.ts";
  * Nothing reads it today; it marks the process as a Maestro child for hooks.
  */
 export declare const CODEX_RUN_ENV = "MAESTRO_CODEX_RUN";
-/** The sandboxes a codex child may run in; never `danger-full-access`. */
-export declare const CODEX_SANDBOXES: readonly ["read-only", "workspace-write"];
-export type CodexSandbox = (typeof CODEX_SANDBOXES)[number];
-/** The sandbox a value names, or undefined for anything wider or unknown. */
-export declare function parseCodexSandbox(value: string | undefined): CodexSandbox | undefined;
 /** The run's own record: the path the parent treats as the child's session file. */
 export type CodexRunFile = {
     version: 1;
@@ -18,9 +13,6 @@ export type CodexRunFile = {
     cwd: string;
     /** Codex's own model name (the part after `codex/`). */
     model: string;
-    sandbox: CodexSandbox;
-    /** `model_reasoning_effort`, set only for an explicit thinking level. */
-    effort?: string;
     /** Codex's session (thread) id from the events; what a resume continues. */
     sessionId?: string;
 };

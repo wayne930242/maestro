@@ -133,7 +133,7 @@ const wait = (signal = new AbortController().signal) => signal;
 const TASK = "Watch ./clip.mp4 and list every sound with its timestamp.";
 
 describe("codex harness adapter", () => {
-	it("runs codex exec read-only in a Herdr pane with the brief on stdin", async () =>
+	it("runs codex exec in a Herdr pane with the brief on stdin", async () =>
 		using(async ({ world, adapter, scripts, spawn, finished }) => {
 			const handle = await spawn(
 				TASK,
@@ -157,8 +157,7 @@ describe("codex harness adapter", () => {
 				[
 					`cd '${world.root}' && MAESTRO_CODEX_RUN='${run}'`,
 					`'${join(world.bin, "codex")}' exec --json --skip-git-repo-check`,
-					`-m 'gpt-6.3-astra' -s 'read-only' -c 'approval_policy="never"'`,
-					`-C '${world.root}' -o '${run}.last.md' -`,
+					`-m 'gpt-6.3-astra' -C '${world.root}' -o '${run}.last.md' -`,
 					`< '${command.match(/< '([^']+\.md)'/)![1]}' > '${run}.events.jsonl';`,
 					`maestro_codex_exit=$?;`,
 					`printf '%s\\n' "$maestro_codex_exit" > '${run}.code';`,
@@ -169,10 +168,8 @@ describe("codex harness adapter", () => {
 			);
 			// The task never reaches the command line, so no process listing shows it.
 			assert.doesNotMatch(command, /clip\.mp4|Watch and listen/);
-			assert.doesNotMatch(
-				command,
-				/dangerously|danger-full-access|--ephemeral|model_reasoning_effort/,
-			);
+			// Codex's own config governs its sandbox, approvals and effort.
+			assert.doesNotMatch(command, / -s | -c |dangerously|--ephemeral/);
 			assert.match(
 				scriptPath,
 				/artifacts\/parent\/subagent-scripts\/media-tester-.+\.sh$/,
@@ -197,7 +194,6 @@ describe("codex harness adapter", () => {
 			assert.ok(launch.stdin?.endsWith(`Task:\n${TASK}`));
 			// The Codex session is kept for a resume.
 			assert.equal(readCodexRunFile(run)?.sessionId, "01a2-thread");
-			assert.equal(readCodexRunFile(run)?.sandbox, "read-only");
 			assert.equal(await adapter.getState(handle), "done");
 			assert.equal(adapter.exitCode(handle), 0);
 			await assert.rejects(
@@ -221,7 +217,7 @@ describe("codex harness adapter", () => {
 			});
 		}));
 
-	it("relays Codex's own failure and passes an explicit effort", async () =>
+	it("relays Codex's own failure and passes no thinking level", async () =>
 		using(async ({ adapter, spawn, scripts }) => {
 			const handle = await spawn(
 				"x",
@@ -232,7 +228,7 @@ describe("codex harness adapter", () => {
 				},
 				{ FAKE_CODEX_ERROR: "The 'x' model is not supported." },
 			);
-			assert.match(scripts[0].command, / -c 'model_reasoning_effort="max"' /);
+			assert.doesNotMatch(scripts[0].command, / -c |effort/);
 			const evidence = await adapter.awaitCompletion(handle, wait());
 			assert.equal(evidence.reason, "error");
 			assert.equal(evidence.exitCode, 1);
@@ -253,29 +249,6 @@ describe("codex harness adapter", () => {
 			assert.equal(evidence.exitCode, 3);
 			assert.equal(evidence.errorMessage, undefined);
 			assert.match(evidence.exitOutput ?? "", /not logged in/);
-		}));
-
-	it("takes a role's workspace-write sandbox, never a wider one", async () =>
-		using(async ({ adapter, spawn, scripts, finished }) => {
-			const handle = await spawn("x", {
-				role: role({ sandbox: "workspace-write" }),
-			});
-			assert.match(scripts[0].command, / -s 'workspace-write' /);
-			await adapter.awaitCompletion(handle, wait());
-			await Promise.all(finished);
-			assert.equal(
-				readCodexRunFile(handle.sessionId)?.sandbox,
-				"workspace-write",
-			);
-			await assert.rejects(
-				spawn("x", {
-					role: role({
-						// SAFETY: a role built outside discovery can carry any string; the adapter must refuse it.
-						sandbox: "danger-full-access" as "read-only",
-					}),
-				}),
-				/sandbox must be read-only or workspace-write/,
-			);
 		}));
 
 	it("refuses a message while codex exec runs, and an interrupt; cancels by closing its pane", async () =>
@@ -303,11 +276,11 @@ describe("codex harness adapter", () => {
 			);
 		}));
 
-	it("resumes the recorded Codex session in a new pane with the same sandbox", async () =>
+	it("resumes the recorded Codex session in a new pane", async () =>
 		using(async ({ adapter, spawn, scripts, world, finished, env }) => {
 			const first = await spawn(
 				"x",
-				{ role: role({ sandbox: "workspace-write" }) },
+				{},
 				{ FAKE_CODEX_REPLY: question("Which clip?"), FAKE_CODEX_THREAD: "t-1" },
 			);
 			await adapter.awaitCompletion(first, wait());
@@ -323,7 +296,7 @@ describe("codex harness adapter", () => {
 			assert.match(
 				command,
 				new RegExp(
-					`' exec resume --json --skip-git-repo-check -m 'gpt-6.3-astra' -c 'sandbox_mode="workspace-write"' -c 'approval_policy="never"' -o '[^']+\\.last\\.md' 't-1' - < '`,
+					`' exec resume --json --skip-git-repo-check -m 'gpt-6.3-astra' -o '[^']+\\.last\\.md' 't-1' - < '`,
 				),
 			);
 			assert.doesNotMatch(command, /Clip B/);
@@ -379,7 +352,6 @@ describe("codex harness adapter", () => {
 					name: "s",
 					cwd: world.root,
 					model: "m",
-					sandbox: "read-only",
 				}),
 			);
 			await assert.rejects(

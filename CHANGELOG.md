@@ -5,12 +5,10 @@
 ### codex children
 
 A `subagent` whose model is `codex/<model>` (for example `codex/gpt-6.3-astra`) now runs `codex exec` in its own Herdr pane instead of a Pi child. Its last message reaches the parent as the usual `subagent_result`, and a question block becomes a `subagent_ping`.
-See [codex children](README.md#codex-children) for the command, the role frontmatter it reads and what a codex child cannot do.
+See [codex children](README.md#codex-children) for the command and what a codex child cannot do.
 
+- Maestro passes only the model (`-m`). Codex's own configuration sets its sandbox, approvals, reasoning effort and tools; a `thinking` level is not passed on.
 - The prompt goes to `codex exec` on stdin, so the task never appears in a process listing.
-- A role's new `sandbox:` frontmatter sets the sandbox: `read-only` by default, or `workspace-write`. Any other value makes the role invalid.
-- Every launch passes `approval_policy="never"`, so an approval reviewer in the user's Codex config cannot approve an escalation out of that sandbox.
-- An explicit `thinking` level becomes `model_reasoning_effort`, with `off` passed as `none`.
 - `subagent_resume` with a codex run file and a message continues the same Codex session (`codex exec resume`).
 - A running codex child takes no message and has no turn to interrupt: `send`, `subagent_send` and `subagent_interrupt` refuse with the reason.
 - A fallback list that mixes `codex/` with `agy/` or Pi models is refused before launch.

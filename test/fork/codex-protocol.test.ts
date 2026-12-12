@@ -32,8 +32,6 @@ describe("codex protocol", () => {
 					name: "worker",
 					cwd: dir,
 					model: "gpt-6.3-astra",
-					sandbox: "workspace-write",
-					effort: "high",
 					sessionId: "thread-1",
 				}),
 			);
@@ -44,12 +42,10 @@ describe("codex protocol", () => {
 				name: "worker",
 				cwd: dir,
 				model: "gpt-6.3-astra",
-				sandbox: "workspace-write",
-				effort: "high",
 				sessionId: "thread-1",
 			});
 			assert.equal(isCodexRunFile(path), true);
-			// An unknown sandbox is never widened: the run file is refused.
+			// A run file without a model cannot be resumed: it is refused.
 			const loose = join(dir, "loose.codex.json");
 			writeFileSync(
 				loose,
@@ -58,8 +54,6 @@ describe("codex protocol", () => {
 					kind: "maestro-codex-run",
 					id: "2",
 					cwd: dir,
-					model: "m",
-					sandbox: "danger-full-access",
 				}),
 			);
 			assert.equal(readCodexRunFile(loose), undefined);

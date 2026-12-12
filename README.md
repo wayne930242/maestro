@@ -192,12 +192,13 @@ The launch script goes to the usual `subagent-scripts/` folder.
 A `subagent` whose model is `codex/<model>` (for example `codex/gpt-6.3-astra`) runs the Codex CLI non-interactively in its own Herdr pane:
 
 ```
-cd <cwd> && codex exec --json --skip-git-repo-check -m <model> -s <sandbox> \
-  -c approval_policy="never" [-c model_reasoning_effort="<effort>"] \
-  -C <cwd> -o <run file>.last.md - < <prompt file> > <run file>.events.jsonl
+cd <cwd> && codex exec --json --skip-git-repo-check -m <model> -C <cwd> \
+  -o <run file>.last.md - < <prompt file> > <run file>.events.jsonl
 ```
 
-Codex owns its model list and its login, so `codex/` refs skip Pi's model registry, authentication and model scope, and Maestro never reads Codex's credentials.
+Every value in the line is shell-quoted.
+Codex owns its model list, its login and its behaviour, so `codex/` refs skip Pi's model registry, authentication and model scope, and Maestro never reads Codex's credentials.
+Maestro passes only the model: the sandbox, approvals, reasoning effort, tools and MCP servers all come from the user's Codex configuration (`~/.codex/config.toml`). Maestro launches the run and collects its result, as it does for agy.
 The `codex` provider name is taken by this harness: a Pi provider of that name cannot be reached through `subagent`.
 `codex exec -m` runs the named model or fails, so the requested model is reported as the model used.
 
@@ -207,11 +208,9 @@ Codex's own system prompt and its `AGENTS.md` handling are unchanged.
 
 **Role frontmatter.**
 - `model: codex/<model>` selects the harness.
-- `sandbox:` is the `codex exec` sandbox: `read-only` (the default) or `workspace-write`. Any other value, `danger-full-access` included, makes the role invalid, and it is not listed.
-- `thinking:` set in the request, the role or a `task:` category becomes `-c model_reasoning_effort="<level>"`, with `off` passed as `none`. The level passes through by name; a model that does not support it fails the run with Codex's message. Thinking inherited from the parent passes nothing, so Codex's configured effort applies.
-- `tools:`, `deny-tools:`, `skills:`, `isolated:` and the other Pi settings do not apply: Codex has its own tools, and its sandbox is the only limit Maestro sets.
-
-Every launch passes `-c approval_policy="never"`. Without it, a Codex configured with an approval reviewer (`approvals_reviewer = "auto_review"`) approves its own escalations, and a `read-only` child can write files.
+- `thinking:` is not passed on; Codex's configured reasoning effort applies.
+- `tools:`, `deny-tools:`, `skills:`, `isolated:` and the other Pi settings do not apply: Codex has its own tools.
+- A role that must not edit files says so in its body; Maestro sets no sandbox. Codex's configuration decides what a child may write: with an approval reviewer configured (`approvals_reviewer = "auto_review"`), even a `read-only` sandbox let a test child write a file.
 
 **Result.** After `codex exec` exits, the launch line writes its exit code to `<run file>.code`, then the completion sidecar `<run file>.exit` that Pi children also use, then prints the usual sentinel.
 On exit 0, the last message (`-o`) is the result. A question block at its end becomes a `subagent_ping`:
@@ -227,7 +226,7 @@ On a non-zero exit, the failed turn's message from the `--json` events (`turn.fa
 A pane that closes before codex exits ends the run with the host's error.
 
 **Resume.** The run file keeps Codex's session id from the `thread.started` event.
-`subagent_resume` with the run file and a `message` runs `codex exec resume <session id> -` with the message on stdin, the same model, effort and sandbox (`-c sandbox_mode=...`, since `exec resume` has no `-s`), in a new pane and a new run file.
+`subagent_resume` with the run file and a `message` runs `codex exec resume <session id> -` with the message on stdin and the same model, in a new pane and a new run file.
 A resume needs a message.
 
 **Steering.** `codex exec` reads its whole prompt before it starts, so a running codex child takes no message: `send` and `subagent_send` refuse with the reason, and nothing is typed into the pane.

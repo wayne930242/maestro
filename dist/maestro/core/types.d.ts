@@ -104,8 +104,6 @@ export interface Role {
         denyTools?: string[];
         skills?: string[];
         cwd?: string;
-        /** weihung fork: codex harness. A codex child's `codex exec` sandbox; default read-only. */
-        sandbox?: "read-only" | "workspace-write";
     };
     /** Where the definition came from: project, global, or role pack. */
     source?: string;
