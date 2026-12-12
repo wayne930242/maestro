@@ -35,6 +35,14 @@ export function parseExactModelRef(reference) {
  * its authentication or its model scope.
  */
 export const AGY_PROVIDER = "agy";
+// weihung fork: codex harness
+/**
+ * The model-ref provider that selects the codex harness: `codex/<model>` runs
+ * `codex exec -m <model>` in a Herdr pane instead of a Pi child. Codex owns
+ * its model list and login, so these refs never touch Pi's registry, its
+ * authentication or its model scope.
+ */
+export const CODEX_PROVIDER = "codex";
 /** A requested agy model is not evidence that its interactive CLI used it. */
 export function usedRuntimeModel(plan) {
     return (plan?.observed?.model ??
@@ -43,6 +51,21 @@ export function usedRuntimeModel(plan) {
 // weihung fork: agy harness
 export function isAgyModelRef(reference) {
     return parseExactModelRef(reference)?.provider === AGY_PROVIDER;
+}
+// weihung fork: codex harness
+export function isCodexModelRef(reference) {
+    return parseExactModelRef(reference)?.provider === CODEX_PROVIDER;
+}
+// weihung fork: codex harness
+/**
+ * Codex's `model_reasoning_effort` for an explicitly chosen thinking level;
+ * inherited thinking passes none. Levels pass through by name (`off` is
+ * `none`): the model refuses an effort it does not support.
+ */
+export function codexEffort(plan) {
+    if (plan.thinkingSource === "parent")
+        return undefined;
+    return plan.thinking === "off" ? "none" : plan.thinking;
 }
 // weihung fork: agy harness
 /** agy's `--effort` for an explicitly chosen thinking level; inherited thinking passes none. */
@@ -60,26 +83,33 @@ export function agyEffort(plan) {
     }
 }
 // weihung fork: agy harness
-/** One run's candidates share one harness: a fallback cannot switch between agy and Pi. */
+/**
+ * One run's candidates share one harness: a fallback cannot switch between
+ * agy, codex (weihung fork: codex harness) and Pi.
+ */
 export function assertSingleHarness(plans) {
-    const agy = plans.filter((plan) => plan.provider === AGY_PROVIDER);
-    if (agy.length === 0 || agy.length === plans.length)
+    const harnessOf = (plan) => plan.provider === AGY_PROVIDER || plan.provider === CODEX_PROVIDER
+        ? plan.provider
+        : "pi";
+    const used = new Set(plans.map(harnessOf));
+    if (used.size <= 1)
         return;
-    throw new RuntimeResolutionError(`model fallback list mixes agy and pi models: ${plans.map((plan) => plan.model).join(", ")}; a run's fallbacks must all be agy/<model> or all Pi provider/model-id refs`);
+    const mixed = [AGY_PROVIDER, CODEX_PROVIDER, "pi"].filter((harness) => used.has(harness));
+    throw new RuntimeResolutionError(`model fallback list mixes ${mixed.join(" and ")} models: ${plans.map((plan) => plan.model).join(", ")}; a run's fallbacks must all be agy/<model>, all codex/<model> or all Pi provider/model-id refs`);
 }
-// weihung fork: agy harness
-function resolveAgyRuntimePlan(modelId, modelSource, thinkingSelection, parent) {
+// weihung fork: agy harness, codex harness
+function resolveAgyRuntimePlan(provider, modelId, modelSource, thinkingSelection, parent) {
     const thinking = thinkingSelection.value ?? parent.thinking;
     if (!isThinkingLevel(thinking))
         throw new RuntimeResolutionError(`thinking ${JSON.stringify(thinking)} must be one of: ${THINKING_LEVELS.join(", ")}`);
     const plan = {
-        provider: AGY_PROVIDER,
+        provider,
         modelId,
-        model: `${AGY_PROVIDER}/${modelId}`,
+        model: `${provider}/${modelId}`,
         thinking,
         modelSource,
         thinkingSource: thinkingSelection.source,
-        requestedModel: `${AGY_PROVIDER}/${modelId}`,
+        requestedModel: `${provider}/${modelId}`,
     };
     if (thinkingSelection.value)
         plan.requestedThinking = thinking;
@@ -262,8 +292,9 @@ export function resolveRuntimePlan(request, agentDefaults, parent, registry, tas
         throw new RuntimeResolutionError(`the parent model ${JSON.stringify(`${provider}/${modelId}`)} is outside this session's model scope (--models / enabledModels: ${formatScope(scope)}), so a subagent cannot inherit it. Pass model with an in-scope exact provider/model-id or a task: category, set model in the role definition, or switch the parent to an in-scope model with /model`);
     }
     const agyRef = modelSelection.value && parseExactModelRef(modelSelection.value);
-    if (agyRef && agyRef.provider === AGY_PROVIDER)
-        return resolveAgyRuntimePlan(agyRef.modelId, modelSelection.source, request.thinking == null && taskThinking != null
+    if (agyRef &&
+        (agyRef.provider === AGY_PROVIDER || agyRef.provider === CODEX_PROVIDER))
+        return resolveAgyRuntimePlan(agyRef.provider, agyRef.modelId, modelSelection.source, request.thinking == null && taskThinking != null
             ? { value: taskThinking, source: "task" }
             : selectField(request.thinking, agentDefaults.thinking), parent);
     if (modelSelection.value) {

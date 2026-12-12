@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### codex children
+
+A `subagent` whose model is `codex/<model>` (for example `codex/gpt-6.3-astra`) now runs `codex exec` in its own Herdr pane instead of a Pi child. Its last message reaches the parent as the usual `subagent_result`, and a question block becomes a `subagent_ping`.
+See [codex children](README.md#codex-children) for the command, the role frontmatter it reads and what a codex child cannot do.
+
+- The prompt goes to `codex exec` on stdin, so the task never appears in a process listing.
+- A role's new `sandbox:` frontmatter sets the sandbox: `read-only` by default, or `workspace-write`. Any other value makes the role invalid.
+- Every launch passes `approval_policy="never"`, so an approval reviewer in the user's Codex config cannot approve an escalation out of that sandbox.
+- An explicit `thinking` level becomes `model_reasoning_effort`, with `off` passed as `none`.
+- `subagent_resume` with a codex run file and a message continues the same Codex session (`codex exec resume`).
+- A running codex child takes no message and has no turn to interrupt: `send`, `subagent_send` and `subagent_interrupt` refuse with the reason.
+- A fallback list that mixes `codex/` with `agy/` or Pi models is refused before launch.
+
 ## 0.5.4 (2026-12-11)
 
 Republish of 0.5.3, which was tagged but never reached npm: its release check failed because the resume fix changed six files copied from the H1 pin without recording the owned changes in `provenance/copy-manifest.json`. The packaged code is the same as 0.5.3.

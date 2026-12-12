@@ -12,18 +12,18 @@ function formatSupervisionDiagnostics(runtime, supervisionConfig) {
         `Supervision: ${diagnostics.mode}; ${diagnostics.watcherCount} watcher${diagnostics.watcherCount === 1 ? "" : "s"}`,
     ];
 }
-// weihung fork: agy harness. The exact id, else the one agy child with the name.
+// weihung fork: agy harness, codex harness. The exact id, else the one agy or
+// codex child with the name. A codex child's adapter refuses the message.
 function agyChild(runtime, params) {
     const rows = [...runtime.runningSubagents.values()];
     const id = params.id?.trim();
+    const paneHarness = (row) => row?.harness === "agy" || row?.harness === "codex";
     if (id) {
         const row = runtime.runningSubagents.get(id);
-        return row?.harness === "agy" ? row : undefined;
+        return paneHarness(row) ? row : undefined;
     }
     const named = rows.filter((row) => row.name === params.name?.trim());
-    return named.length === 1 && named[0].harness === "agy"
-        ? named[0]
-        : undefined;
+    return named.length === 1 && paneHarness(named[0]) ? named[0] : undefined;
 }
 // weihung fork: agy harness
 async function sendToAgyChild(runtime, running, message) {
@@ -34,7 +34,7 @@ async function sendToAgyChild(runtime, running, message) {
     });
     const control = runtime.session.getControlTaskId(running.id);
     if (!control)
-        return fail(`agy child "${encodeHostValue(running.name)}" has no live owner in this session; nothing was sent.`);
+        return fail(`${running.harness ?? "agy"} child "${encodeHostValue(running.name)}" has no live owner in this session; nothing was sent.`);
     try {
         await runtime.session.send(control, message);
     }

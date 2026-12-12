@@ -120,8 +120,11 @@ export type PiWorktreeHandoff = WorktreeHandoff;
 // pi-herdr-agents extension
 export interface PiRunRecord {
 	launchTrust?: string;
-	/** weihung fork: set on an agy child; its parent reaches it through Herdr only. */
-	harness?: "agy";
+	/**
+	 * weihung fork: set on an agy child, whose parent reaches it through Herdr
+	 * only, or a codex child (codex harness), which takes no message while it runs.
+	 */
+	harness?: "agy" | "codex";
 	launchFailure?: string;
 	id: string;
 	name: string;
@@ -344,6 +347,8 @@ export interface DefaultRunSessionOptions {
 	platform?: NodeJS.Platform;
 	/** weihung fork: the agy executable for `agy/<model>` children. Default: `agy`. */
 	agyCommand?: string;
+	/** weihung fork: the Codex executable for `codex/<model>` children. Default: `codex`. */
+	codexCommand?: string;
 }
 // pi-herdr-agents extension
 export interface PiWorktreeHandoffInput {

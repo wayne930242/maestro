@@ -16,6 +16,7 @@ export interface AgentDefaults {
     systemPromptMode?: "append" | "replace";
     sessionMode?: SubagentSessionMode;
     cwd?: string;
+    sandbox?: "read-only" | "workspace-write";
     body?: string;
     disableModelInvocation?: boolean;
 }

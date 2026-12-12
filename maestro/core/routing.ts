@@ -113,6 +113,15 @@ export function parseExactModelRef(
  */
 export const AGY_PROVIDER = "agy";
 
+// weihung fork: codex harness
+/**
+ * The model-ref provider that selects the codex harness: `codex/<model>` runs
+ * `codex exec -m <model>` in a Herdr pane instead of a Pi child. Codex owns
+ * its model list and login, so these refs never touch Pi's registry, its
+ * authentication or its model scope.
+ */
+export const CODEX_PROVIDER = "codex";
+
 /** A requested agy model is not evidence that its interactive CLI used it. */
 export function usedRuntimeModel(
 	plan?: ResolvedRuntimePlan,
@@ -126,6 +135,24 @@ export function usedRuntimeModel(
 // weihung fork: agy harness
 export function isAgyModelRef(reference: string): boolean {
 	return parseExactModelRef(reference)?.provider === AGY_PROVIDER;
+}
+
+// weihung fork: codex harness
+export function isCodexModelRef(reference: string): boolean {
+	return parseExactModelRef(reference)?.provider === CODEX_PROVIDER;
+}
+
+// weihung fork: codex harness
+/**
+ * Codex's `model_reasoning_effort` for an explicitly chosen thinking level;
+ * inherited thinking passes none. Levels pass through by name (`off` is
+ * `none`): the model refuses an effort it does not support.
+ */
+export function codexEffort(
+	plan: Pick<ResolvedRuntimePlan, "thinking" | "thinkingSource">,
+): string | undefined {
+	if (plan.thinkingSource === "parent") return undefined;
+	return plan.thinking === "off" ? "none" : plan.thinking;
 }
 
 // weihung fork: agy harness
@@ -149,19 +176,30 @@ export function agyEffort(
 }
 
 // weihung fork: agy harness
-/** One run's candidates share one harness: a fallback cannot switch between agy and Pi. */
+/**
+ * One run's candidates share one harness: a fallback cannot switch between
+ * agy, codex (weihung fork: codex harness) and Pi.
+ */
 export function assertSingleHarness(
 	plans: readonly Pick<ResolvedRuntimePlan, "provider" | "model">[],
 ): void {
-	const agy = plans.filter((plan) => plan.provider === AGY_PROVIDER);
-	if (agy.length === 0 || agy.length === plans.length) return;
+	const harnessOf = (plan: Pick<ResolvedRuntimePlan, "provider">) =>
+		plan.provider === AGY_PROVIDER || plan.provider === CODEX_PROVIDER
+			? plan.provider
+			: "pi";
+	const used = new Set<string>(plans.map(harnessOf));
+	if (used.size <= 1) return;
+	const mixed = [AGY_PROVIDER, CODEX_PROVIDER, "pi"].filter((harness) =>
+		used.has(harness),
+	);
 	throw new RuntimeResolutionError(
-		`model fallback list mixes agy and pi models: ${plans.map((plan) => plan.model).join(", ")}; a run's fallbacks must all be agy/<model> or all Pi provider/model-id refs`,
+		`model fallback list mixes ${mixed.join(" and ")} models: ${plans.map((plan) => plan.model).join(", ")}; a run's fallbacks must all be agy/<model>, all codex/<model> or all Pi provider/model-id refs`,
 	);
 }
 
-// weihung fork: agy harness
+// weihung fork: agy harness, codex harness
 function resolveAgyRuntimePlan(
+	provider: typeof AGY_PROVIDER | typeof CODEX_PROVIDER,
 	modelId: string,
 	modelSource: RuntimeSource,
 	thinkingSelection: { value?: string; source: RuntimeSource | "task" },
@@ -173,13 +211,13 @@ function resolveAgyRuntimePlan(
 			`thinking ${JSON.stringify(thinking)} must be one of: ${THINKING_LEVELS.join(", ")}`,
 		);
 	const plan: ResolvedRuntimePlan = {
-		provider: AGY_PROVIDER,
+		provider,
 		modelId,
-		model: `${AGY_PROVIDER}/${modelId}`,
+		model: `${provider}/${modelId}`,
 		thinking,
 		modelSource,
 		thinkingSource: thinkingSelection.source,
-		requestedModel: `${AGY_PROVIDER}/${modelId}`,
+		requestedModel: `${provider}/${modelId}`,
 	};
 	if (thinkingSelection.value) plan.requestedThinking = thinking;
 	return plan;
@@ -434,8 +472,12 @@ export function resolveRuntimePlan(
 
 	const agyRef =
 		modelSelection.value && parseExactModelRef(modelSelection.value);
-	if (agyRef && agyRef.provider === AGY_PROVIDER)
+	if (
+		agyRef &&
+		(agyRef.provider === AGY_PROVIDER || agyRef.provider === CODEX_PROVIDER)
+	)
 		return resolveAgyRuntimePlan(
+			agyRef.provider,
 			agyRef.modelId,
 			modelSelection.source,
 			request.thinking == null && taskThinking != null

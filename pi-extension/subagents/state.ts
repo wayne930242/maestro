@@ -80,8 +80,11 @@ export interface SubagentResult {
  * State for a launched (but not yet completed) subagent.
  */
 export interface RunningSubagent {
-	/** weihung fork: an agy child; send it messages with the session's `send`, which goes through Herdr. */
-	harness?: "agy";
+	/**
+	 * weihung fork: an agy child; send it messages with the session's `send`, which goes through Herdr.
+	 * A codex child (codex harness) refuses every message through that `send` while it runs.
+	 */
+	harness?: "agy" | "codex";
 	id: string;
 	name: string;
 	task: string;

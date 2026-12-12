@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { PiHarnessAdapter } from "../adapters/pi/pi-harness-adapter.js";
 import { AgyHarnessAdapter } from "../adapters/agy/agy-harness-adapter.js";
 import { isAgyRunFile } from "../adapters/agy/protocol.js";
+import { CodexHarnessAdapter } from "../adapters/codex/codex-harness-adapter.js";
+import { isCodexRunFile } from "../adapters/codex/protocol.js";
 import { launchOperationsFromSurface, } from "../adapters/pi/launch-operations.js";
 import { launchPiWorktreeHandoff } from "../adapters/pi/launch.js";
 import { createWorktreeOperations, createWorktreeCleanupOperations, } from "./worktree-operations.js";
@@ -17,7 +19,7 @@ import { projectActivity } from "../core/activity.js";
 import { markCompletionDetected, markCompleted, markFailed, markDelivery, observeActivity, projectLifecycle, } from "../core/lifecycle.js";
 import { FileWakeRegistry } from "../core/wake.js";
 import { SupervisionCoordinator } from "../core/supervision.js";
-import { AGY_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, usedRuntimeModel, } from "../core/routing.js";
+import { AGY_PROVIDER, CODEX_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, usedRuntimeModel, } from "../core/routing.js";
 import { childModelScope } from "../adapters/pi/launch-command.js";
 import { loadPaneConfig } from "../core/config/pane-config.js";
 import { DelegatedMarkers } from "./delegated-marker.js";
@@ -87,7 +89,10 @@ function createDelegatedMarkers(options) {
 function errorProvenance(source) {
     return source === "child" ? "child-error" : "host";
 }
-// weihung fork: agy harness. The child's report or question block is its result.
+// weihung fork: agy harness, codex harness. A run file names its harness.
+const isPaneRunFile = (path) => path.endsWith(".agy.json") || path.endsWith(".codex.json");
+// weihung fork: agy harness, codex harness. The child's final message (an
+// agy report block, Codex's last message) is its result.
 function agySummary(evidence) {
     if (evidence?.finalMessage?.text.trim())
         return { summary: evidence.finalMessage.text, summarySource: "child" };
@@ -315,7 +320,7 @@ export function createDefaultRunSession(options, previous) {
     // reads this shared current binding, not the old facade's options.
     if (adopted)
         resumePi = (input) => {
-            if (!input.sessionPath.endsWith(".agy.json"))
+            if (!isPaneRunFile(input.sessionPath))
                 return state.resumePi(input);
             return resumeAfterReload({
                 task: {
@@ -430,14 +435,34 @@ export function createDefaultRunSession(options, previous) {
             },
         });
     }
+    // weihung fork: codex harness
+    function codexAdapter(snapshot) {
+        return new CodexHarnessAdapter({
+            surface: state.infrastructure.surfaceProvider,
+            operations: launchOperations(snapshot),
+            parent: snapshot.parent,
+            supervision: state.infrastructure.supervision,
+            command: state.options.codexCommand,
+            onObservation(child, kind) {
+                const at = Date.now();
+                observed(child, hydrate(child, at, kind));
+            },
+        });
+    }
     async function acquireResume(resumeOptions, task) {
         const acquisition = { taskId: task.id, suppressed: false };
         state.pending.add(acquisition);
         try {
             const snapshot = state.options.getLaunchSnapshot();
             const agy = isAgyRunFile(resumeOptions.sessionId);
-            const cursor = agy ? 0 : getNewEntries(resumeOptions.sessionId, 0).length;
-            const owner = agy ? agyAdapter(snapshot) : adapter(snapshot);
+            // weihung fork: codex harness
+            const codex = !agy && isCodexRunFile(resumeOptions.sessionId);
+            const cursor = agy || codex ? 0 : getNewEntries(resumeOptions.sessionId, 0).length;
+            const owner = agy
+                ? agyAdapter(snapshot)
+                : codex
+                    ? codexAdapter(snapshot)
+                    : adapter(snapshot);
             const handle = await owner.resume(resumeOptions);
             task.cwd = handle.cwd;
             return acquired(task, snapshot.parent.sessionId, owner, handle, [], [], [], undefined, cursor, acquisition.suppressed);
@@ -490,6 +515,8 @@ export function createDefaultRunSession(options, previous) {
     function acquired(task, parent, owner, handle, attempts, failures, spawned, warning, cursor, suppressed = false) {
         const child = owner.getRunningChild(handle);
         const agy = owner instanceof AgyHarnessAdapter;
+        // weihung fork: codex harness. A codex run file is no Pi transcript either.
+        const paneHarness = agy || owner instanceof CodexHarnessAdapter;
         const entry = {
             record: child,
             started: {
@@ -537,7 +564,7 @@ export function createDefaultRunSession(options, previous) {
                 let all = [];
                 try {
                     // An agy run file is not a Pi transcript; its evidence carries the result.
-                    if (evidence && !agy && existsSync(child.sessionFile))
+                    if (evidence && !paneHarness && existsSync(child.sessionFile))
                         all = getNewEntries(child.sessionFile, 0);
                 }
                 catch (error) {
@@ -574,7 +601,7 @@ export function createDefaultRunSession(options, previous) {
                         plan.runtimeMismatch = `Resolved model ${plan.model} but child reported ${model}`;
                     child.runtimePlan = plan;
                 }
-                const { summary, summarySource } = (agy && agySummary(evidence)) ||
+                const { summary, summarySource } = (paneHarness && agySummary(evidence)) ||
                     (evidence
                         ? (findLastAssistantSummary(cursor === undefined ? all : all.slice(cursor)) ?? {
                             summary: evidence.errorMessage
@@ -705,7 +732,7 @@ export function createDefaultRunSession(options, previous) {
                         outcome: ledgerOutcome(result, evidence, exitCode, cancelledInCheck),
                         accept,
                     });
-                if (cursor !== undefined && agy) {
+                if (cursor !== undefined && paneHarness) {
                     const sessionFile = child.sessionFile;
                     entry.readResumeResult = () => ({
                         summary,
@@ -769,13 +796,17 @@ export function createDefaultRunSession(options, previous) {
                     // changed since. Re-check it against this attempt's snapshot, which
                     // prepareAttempt rebuilds from the live parent for every attempt.
                     // weihung fork: agy harness. agy models are outside Pi's model scope.
+                    // weihung fork: codex harness. So are codex models.
                     const agy = plan.provider === AGY_PROVIDER;
-                    if (!agy)
+                    const codex = plan.provider === CODEX_PROVIDER;
+                    if (!agy && !codex)
                         assertModelInScope(plan.model, current.snapshot.modelRegistry);
                     parent ??= current.snapshot.parent.sessionId;
                     const owner = agy
                         ? agyAdapter(current.snapshot)
-                        : adapter(current.snapshot);
+                        : codex
+                            ? codexAdapter(current.snapshot)
+                            : adapter(current.snapshot);
                     spawning = true;
                     const handle = await owner.spawn({
                         acquisitionSignal: cancelled,
@@ -869,7 +900,7 @@ export function createDefaultRunSession(options, previous) {
                 prune(input.task.id);
             }
         },
-        resume: (input) => adopted && input.sessionId.endsWith(".agy.json")
+        resume: (input) => adopted && isPaneRunFile(input.sessionId)
             ? resumeAfterReload(input)
             : state.kernel.resume(input),
         resumePi: (input) => resumePi(input),
@@ -922,7 +953,9 @@ export function createDefaultRunSession(options, previous) {
         async send(id, text) {
             // weihung fork: agy harness. A message to an agy child goes through
             // Herdr into its pane, whichever tool the parent used.
-            if (record(id).harness === "agy")
+            // A codex child's adapter refuses it with the reason.
+            const harness = record(id).harness;
+            if (harness === "agy" || harness === "codex")
                 return state.kernel.send(id, text);
             const ack = await facade.sendPersistent(id, text);
             if ("error" in ack)
@@ -943,7 +976,7 @@ export function createDefaultRunSession(options, previous) {
                 /* unavailable */
             }
             // weihung fork: agy harness. Its run file is no Pi transcript to classify.
-            if (r.harness === "agy")
+            if (r.harness === "agy" || r.harness === "codex")
                 return {
                     classification: "generic-no-progress",
                     lastEntryKind: "other",

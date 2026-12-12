@@ -14,6 +14,7 @@ Launch and delegation
 - Children load only project memory the user approved, without a consent dialog ([below](#project-memory-in-children)).
 - Launches and outcomes can name a todo item (`item`), linking the run to the delegator's plan.
 - `agy/<model>` runs the Antigravity CLI as a child in a Herdr pane ([below](#agy-children)).
+- `codex/<model>` runs `codex exec` as a child in a Herdr pane ([below](#codex-children)).
 
 Lifecycle and delivery
 - An unconfirmed cancel settles once the pane or process is seen gone.
@@ -185,6 +186,61 @@ The launch script goes to the usual `subagent-scripts/` folder.
 - No managed worktrees (pass a checkout as `cwd`), persistent specialists, notices, conversation forks, supplied panes, environment overrides or Herdr Core native execution.
 - No Pi tools, skills, role system prompt, child accept sidecar or `caller_ping`; an `accept` check runs in the parent after the run.
 - A fallback list cannot mix `agy/` and Pi models.
+
+## codex children
+
+A `subagent` whose model is `codex/<model>` (for example `codex/gpt-6.3-astra`) runs the Codex CLI non-interactively in its own Herdr pane:
+
+```
+cd <cwd> && codex exec --json --skip-git-repo-check -m <model> -s <sandbox> \
+  -c approval_policy="never" [-c model_reasoning_effort="<effort>"] \
+  -C <cwd> -o <run file>.last.md - < <prompt file> > <run file>.events.jsonl
+```
+
+Codex owns its model list and its login, so `codex/` refs skip Pi's model registry, authentication and model scope, and Maestro never reads Codex's credentials.
+The `codex` provider name is taken by this harness: a Pi provider of that name cannot be reached through `subagent`.
+`codex exec -m` runs the named model or fails, so the requested model is reported as the model used.
+
+**Prompt.** The prompt reaches `codex exec` on stdin (`-`), never as an argument, so no process listing shows the task.
+It is the brief: the child's name and run id, that its final message is its result, the question block below, then the role's body (or the request's `systemPrompt`) under `Role instructions:`, then the task.
+Codex's own system prompt and its `AGENTS.md` handling are unchanged.
+
+**Role frontmatter.**
+- `model: codex/<model>` selects the harness.
+- `sandbox:` is the `codex exec` sandbox: `read-only` (the default) or `workspace-write`. Any other value, `danger-full-access` included, makes the role invalid, and it is not listed.
+- `thinking:` set in the request, the role or a `task:` category becomes `-c model_reasoning_effort="<level>"`, with `off` passed as `none`. The level passes through by name; a model that does not support it fails the run with Codex's message. Thinking inherited from the parent passes nothing, so Codex's configured effort applies.
+- `tools:`, `deny-tools:`, `skills:`, `isolated:` and the other Pi settings do not apply: Codex has its own tools, and its sandbox is the only limit Maestro sets.
+
+Every launch passes `-c approval_policy="never"`. Without it, a Codex configured with an approval reviewer (`approvals_reviewer = "auto_review"`) approves its own escalations, and a `read-only` child can write files.
+
+**Result.** After `codex exec` exits, the launch line writes its exit code to `<run file>.code`, then the completion sidecar `<run file>.exit` that Pi children also use, then prints the usual sentinel.
+On exit 0, the last message (`-o`) is the result. A question block at its end becomes a `subagent_ping`:
+
+```
+=== MAESTRO QUESTION BEGIN ===
+<one question, the options, its recommendation>
+=== MAESTRO QUESTION END ===
+```
+
+A report block, as agy children write, is unwrapped; any other message is delivered as it stands.
+On a non-zero exit, the failed turn's message from the `--json` events (`turn.failed`, else the last top-level `error`) is the error. When the events carry none (a login, flag or cwd failure), the pane's last lines are relayed.
+A pane that closes before codex exits ends the run with the host's error.
+
+**Resume.** The run file keeps Codex's session id from the `thread.started` event.
+`subagent_resume` with the run file and a `message` runs `codex exec resume <session id> -` with the message on stdin, the same model, effort and sandbox (`-c sandbox_mode=...`, since `exec resume` has no `-s`), in a new pane and a new run file.
+A resume needs a message.
+
+**Steering.** `codex exec` reads its whole prompt before it starts, so a running codex child takes no message: `send` and `subagent_send` refuse with the reason, and nothing is typed into the pane.
+It has no turn to interrupt either: `subagent_interrupt` is refused. Cancel the run instead; its Codex session stays resumable.
+
+**Files.** The run file `<session dir>/artifacts/<parent session>/codex-runs/<name>-<id>.codex.json` is the child's session file in results and the path to resume. The `.events.jsonl`, `.last.md` and `.code` files sit beside it; the prompt goes to `context/` and the launch script to `subagent-scripts/`.
+
+**Limits.**
+- The child starts in the request's `cwd`, else the role's `cwd` (relative to the agent dir), else the parent's cwd, as a Pi child does.
+- No managed worktrees (pass a checkout as `cwd`), persistent specialists, notices, conversation forks, supplied panes, environment overrides or Herdr Core native execution.
+- No Pi tools, skills, child accept sidecar or `caller_ping`; an `accept` check runs in the parent after the run.
+- A fallback list cannot mix `codex/` with `agy/` or Pi models.
+- `codexCommand` in the run-session options names the executable; the default is `codex` on `PATH`.
 
 ## Pane configuration
 

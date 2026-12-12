@@ -298,6 +298,16 @@
 			"import": "./dist/maestro/adapters/agy/stop-hook.js",
 			"default": "./dist/maestro/adapters/agy/stop-hook.js"
 		},
+		"./adapters/codex/codex-harness-adapter": {
+			"types": "./dist/maestro/adapters/codex/codex-harness-adapter.d.ts",
+			"import": "./dist/maestro/adapters/codex/codex-harness-adapter.js",
+			"default": "./dist/maestro/adapters/codex/codex-harness-adapter.js"
+		},
+		"./adapters/codex/protocol": {
+			"types": "./dist/maestro/adapters/codex/protocol.d.ts",
+			"import": "./dist/maestro/adapters/codex/protocol.js",
+			"default": "./dist/maestro/adapters/codex/protocol.js"
+		},
 		"./adapters/pi/accept-groups": {
 			"types": "./dist/maestro/adapters/pi/accept-groups.d.ts",
 			"import": "./dist/maestro/adapters/pi/accept-groups.js",
