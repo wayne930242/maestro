@@ -32,6 +32,8 @@ describe("codex protocol", () => {
 					name: "worker",
 					cwd: dir,
 					model: "gpt-6.3-astra",
+					thinking: "xhigh",
+					thinkingSource: "task",
 					sessionId: "thread-1",
 				}),
 			);
@@ -42,6 +44,8 @@ describe("codex protocol", () => {
 				name: "worker",
 				cwd: dir,
 				model: "gpt-6.3-astra",
+				thinking: "xhigh",
+				thinkingSource: "task",
 				sessionId: "thread-1",
 			});
 			assert.equal(isCodexRunFile(path), true);
@@ -57,6 +61,25 @@ describe("codex protocol", () => {
 				}),
 			);
 			assert.equal(readCodexRunFile(loose), undefined);
+			// No made-up thinking level: a run file without its recorded one is refused.
+			for (const thinking of [
+				{},
+				{ thinking: "turbo", thinkingSource: "parent" },
+				{ thinking: "high", thinkingSource: "guess" },
+			]) {
+				writeFileSync(
+					loose,
+					JSON.stringify({
+						version: 1,
+						kind: "maestro-codex-run",
+						id: "2",
+						cwd: dir,
+						model: "m",
+						...thinking,
+					}),
+				);
+				assert.equal(readCodexRunFile(loose), undefined);
+			}
 			const agy = join(dir, "x.agy.json");
 			writeFileSync(
 				agy,

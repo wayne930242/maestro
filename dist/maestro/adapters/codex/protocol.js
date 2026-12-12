@@ -3,6 +3,7 @@
 // exec --json` events yield the session id and a failure, and the brief.
 import { readFileSync } from "node:fs";
 import { isRecord } from "../../core/config/type-guards.js";
+import { isThinkingLevel, } from "../../core/routing.js";
 import { QUESTION_BEGIN, QUESTION_END, QUESTION_PLACEHOLDER, textField, } from "../agy/protocol.js";
 export { writeJsonAtomic } from "../agy/protocol.js";
 /**
@@ -33,12 +34,17 @@ export function readCodexRunFile(path) {
     const id = textField(raw?.id);
     const model = textField(raw?.model);
     const cwd = textField(raw?.cwd);
+    const thinking = textField(raw?.thinking);
+    const thinkingSource = parseThinkingSource(textField(raw?.thinkingSource));
     if (!raw ||
         raw.kind !== "maestro-codex-run" ||
         raw.version !== 1 ||
         !id ||
         !model ||
-        !cwd)
+        !cwd ||
+        !thinking ||
+        !isThinkingLevel(thinking) ||
+        !thinkingSource)
         return undefined;
     const sessionId = textField(raw.sessionId);
     return {
@@ -48,8 +54,21 @@ export function readCodexRunFile(path) {
         name: textField(raw.name) ?? "codex",
         cwd,
         model,
+        thinking,
+        thinkingSource,
         ...(sessionId && { sessionId }),
     };
+}
+function parseThinkingSource(value) {
+    switch (value) {
+        case "request":
+        case "agent":
+        case "parent":
+        case "task":
+            return value;
+        default:
+            return undefined;
+    }
 }
 /** Whether a path names a codex run file rather than a Pi session. */
 export function isCodexRunFile(path) {

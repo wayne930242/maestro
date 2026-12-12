@@ -226,7 +226,7 @@ On a non-zero exit, the failed turn's message from the `--json` events (`turn.fa
 A pane that closes before codex exits ends the run with the host's error.
 
 **Resume.** The run file keeps Codex's session id from the `thread.started` event.
-`subagent_resume` with the run file and a `message` runs `codex exec resume <session id> -` with the message on stdin and the same model, in a new pane and a new run file.
+`subagent_resume` with the run file and a `message` runs `codex exec resume <session id> -` with the message on stdin and the same model, in a new pane and a new run file. The run file records the launch's resolved thinking level and its source, which the resume reports unchanged; Codex is given neither.
 A resume needs a message.
 
 **Steering.** `codex exec` reads its whole prompt before it starts, so a running codex child takes no message: `send` and `subagent_send` refuse with the reason, and nothing is typed into the pane.

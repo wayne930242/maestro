@@ -4,6 +4,10 @@
 import { readFileSync } from "node:fs";
 import { isRecord, type JsonObject } from "../../core/config/type-guards.ts";
 import {
+	isThinkingLevel,
+	type ResolvedRuntimePlan,
+} from "../../core/routing.ts";
+import {
 	QUESTION_BEGIN,
 	QUESTION_END,
 	QUESTION_PLACEHOLDER,
@@ -27,6 +31,12 @@ export type CodexRunFile = {
 	cwd: string;
 	/** Codex's own model name (the part after `codex/`). */
 	model: string;
+	/**
+	 * The launch's resolved thinking level and its source, as recorded; Codex
+	 * is not given it (its own config sets the effort). A resume reports it.
+	 */
+	thinking: ResolvedRuntimePlan["thinking"];
+	thinkingSource: ResolvedRuntimePlan["thinkingSource"];
 	/** Codex's session (thread) id from the events; what a resume continues. */
 	sessionId?: string;
 };
@@ -55,13 +65,18 @@ export function readCodexRunFile(path: string): CodexRunFile | undefined {
 	const id = textField(raw?.id);
 	const model = textField(raw?.model);
 	const cwd = textField(raw?.cwd);
+	const thinking = textField(raw?.thinking);
+	const thinkingSource = parseThinkingSource(textField(raw?.thinkingSource));
 	if (
 		!raw ||
 		raw.kind !== "maestro-codex-run" ||
 		raw.version !== 1 ||
 		!id ||
 		!model ||
-		!cwd
+		!cwd ||
+		!thinking ||
+		!isThinkingLevel(thinking) ||
+		!thinkingSource
 	)
 		return undefined;
 	const sessionId = textField(raw.sessionId);
@@ -72,8 +87,24 @@ export function readCodexRunFile(path: string): CodexRunFile | undefined {
 		name: textField(raw.name) ?? "codex",
 		cwd,
 		model,
+		thinking,
+		thinkingSource,
 		...(sessionId && { sessionId }),
 	};
+}
+
+function parseThinkingSource(
+	value: string | undefined,
+): ResolvedRuntimePlan["thinkingSource"] | undefined {
+	switch (value) {
+		case "request":
+		case "agent":
+		case "parent":
+		case "task":
+			return value;
+		default:
+			return undefined;
+	}
 }
 
 /** Whether a path names a codex run file rather than a Pi session. */

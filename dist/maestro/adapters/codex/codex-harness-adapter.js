@@ -61,6 +61,8 @@ export class CodexHarnessAdapter {
             name: opts.name,
             cwd: this.childCwd(opts),
             model: plan.modelId,
+            thinking: plan.thinking,
+            thinkingSource: plan.thinkingSource,
         };
         const brief = buildCodexBrief({
             name: opts.name,
@@ -128,9 +130,9 @@ export class CodexHarnessAdapter {
                 provider: CODEX_PROVIDER,
                 modelId: saved.model,
                 model: `${CODEX_PROVIDER}/${saved.model}`,
-                thinking: "medium",
+                thinking: saved.thinking,
                 modelSource: "request",
-                thinkingSource: "parent",
+                thinkingSource: saved.thinkingSource,
             },
         });
     }

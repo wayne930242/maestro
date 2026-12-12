@@ -1,3 +1,4 @@
+import { type ResolvedRuntimePlan } from "../../core/routing.ts";
 export { writeJsonAtomic } from "../agy/protocol.ts";
 /**
  * Set only on a `codex exec` that Maestro launched: the path of its run file.
@@ -13,6 +14,12 @@ export type CodexRunFile = {
     cwd: string;
     /** Codex's own model name (the part after `codex/`). */
     model: string;
+    /**
+     * The launch's resolved thinking level and its source, as recorded; Codex
+     * is not given it (its own config sets the effort). A resume reports it.
+     */
+    thinking: ResolvedRuntimePlan["thinking"];
+    thinkingSource: ResolvedRuntimePlan["thinkingSource"];
     /** Codex's session (thread) id from the events; what a resume continues. */
     sessionId?: string;
 };

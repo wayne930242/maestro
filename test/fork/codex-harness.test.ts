@@ -280,7 +280,11 @@ describe("codex harness adapter", () => {
 		using(async ({ adapter, spawn, scripts, world, finished, env }) => {
 			const first = await spawn(
 				"x",
-				{},
+				{
+					resolvedLaunch: {
+						runtimePlan: plan({ thinking: "xhigh", thinkingSource: "task" }),
+					},
+				},
 				{ FAKE_CODEX_REPLY: question("Which clip?"), FAKE_CODEX_THREAD: "t-1" },
 			);
 			await adapter.awaitCompletion(first, wait());
@@ -292,6 +296,11 @@ describe("codex harness adapter", () => {
 				message: "Clip B.",
 			});
 			assert.notEqual(resumed.id, first.id);
+			// The resume reports the launch's recorded thinking, not a made-up level.
+			const resumedPlan = adapter.getRunningChild(resumed).runtimePlan;
+			assert.equal(resumedPlan?.thinking, "xhigh");
+			assert.equal(resumedPlan?.thinkingSource, "task");
+			assert.equal(resumedPlan?.model, "codex/gpt-6.3-astra");
 			const command = scripts[1].command;
 			assert.match(
 				command,
@@ -352,6 +361,8 @@ describe("codex harness adapter", () => {
 					name: "s",
 					cwd: world.root,
 					model: "m",
+					thinking: "low",
+					thinkingSource: "agent",
 				}),
 			);
 			await assert.rejects(
