@@ -603,6 +603,11 @@
 		},
 		{
 			"kind": "new",
+			"destination": "pi-extension/subagents/transfer.ts",
+			"reason": "Coordinate verified same-process Pi session rotation, including transfer of child controls and delivery of queued events."
+		},
+		{
+			"kind": "new",
 			"destination": "maestro/core/tracked-runs.ts",
 			"reason": "Tracked-run snapshot (post-H2, Maestro-owned): the pi-herdr-agents:runs:v1 channel, its versioned DTOs, the registry projection that the probe answers and the auto-exit guard reads, and readTrackedRuns for emitters."
 		},
@@ -712,8 +717,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it. | weihung fork: a fallback attempt runs fallbackPlan, which names the routed model it replaces and the last failure.",
-				"blob": "9324f219fdab60c83e498de58188d4f978a1d85d"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it. | weihung fork: a fallback attempt runs fallbackPlan, which names the routed model it replaces and the last failure. | Expose pending acquisitions and owned run records for rotation checks.",
+				"blob": "31784a30d90929f3b298070c988717367742444d"
 			}
 		},
 		{
@@ -834,8 +839,8 @@
 			"blob": "6f6b9abaa63abcb6443fbbc00a2d22a002d2b44a",
 			"archive": "provenance/upstream/pi-extension/subagents/delivery.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Record Pi project trust for the launched cwd and relay the decision. | Report only transcript-observed agy models.",
-				"blob": "64d1e99b9d8c65fd7aea37d3f7f3f10534fcf39a"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Record Pi project trust for the launched cwd and relay the decision. | Report only transcript-observed agy models. | Queue completions during rotation and retain each run until the host accepts its result.",
+				"blob": "d115ee2013495eac69e200e855c6256e1556f68f"
 			}
 		},
 		{
@@ -845,8 +850,8 @@
 			"blob": "eb0f5142908b4dedf0f158b455cde6954ea5a76e",
 			"archive": "provenance/upstream/pi-extension/subagents/extension.ts",
 			"owned_change": {
-				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: session_start re-resolves the model scope from the settings /reload re-read before rebuilding the catalog. | weihung fork: onSpawned announces a replacement attempt's substituted model (announceFallbackSubstitution).",
-				"blob": "fac429b928b0f31b2e19d333622f44217c24ec01"
+				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: session_start re-resolves the model scope from the settings /reload re-read before rebuilding the catalog. | weihung fork: onSpawned announces a replacement attempt's substituted model (announceFallbackSubstitution). | Register session rotation and bind the live Pi API on activation.",
+				"blob": "83c6064daccffe8a0fb9ee1fca3e908711533500"
 			}
 		},
 		{
@@ -922,8 +927,8 @@
 			"blob": "f77f4a5c79cf1bb410db68fbcc78dfa1d9acbe11",
 			"archive": "provenance/upstream/pi-extension/subagents/state.ts",
 			"owned_change": {
-				"reason": "weihung fork: RunningSubagent.harness marks an agy child for hosts that route messages. | weihung fork: RunningSubagent.harness also marks a codex child (codex harness).",
-				"blob": "79a3af8dbcce7ced7926fe3852523b7978f57290"
+				"reason": "weihung fork: RunningSubagent.harness marks an agy child for hosts that route messages. | weihung fork: RunningSubagent.harness also marks a codex child (codex harness). | Keep rotation state on the shared Pi runtime.",
+				"blob": "9bccd6fe0c88c37a82f820ddce06de83cae831eb"
 			}
 		},
 		{
@@ -938,7 +943,11 @@
 			"source": "pi-extension/subagents/tool-boundary.ts",
 			"destination": "pi-extension/subagents/tool-boundary.ts",
 			"blob": "4d0ad512b642615c137c2dd30f23b68292731d2f",
-			"archive": "provenance/upstream/pi-extension/subagents/tool-boundary.ts"
+			"archive": "provenance/upstream/pi-extension/subagents/tool-boundary.ts",
+			"owned_change": {
+				"reason": "Check the calling session on entry and release the rotation guard when a tool or command finishes.",
+				"blob": "88e051de63c8f19e6e83002b423c99f0aeedb313"
+			}
 		},
 		{
 			"kind": "copy",
