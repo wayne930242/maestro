@@ -5,6 +5,7 @@ import type { AcceptOutcome } from "../../maestro/core/accept.ts";
 import type { SubagentStatusState } from "../../maestro/core/status.ts";
 import type { SubagentActivityState } from "../../maestro/core/types.ts";
 import type { LifecycleProjection, SubagentLifecycle } from "../../maestro/core/lifecycle.ts";
+import type { TransferState } from "./transfer.ts";
 import type { NoticeBudget } from "../../maestro/core/specialist-notice.ts";
 import type { WorktreeHandoff, WorktreeLaunch } from "../../maestro/core/worktree.ts";
 export declare const WIDGET_INTERVAL_KEY: unique symbol;
@@ -141,6 +142,8 @@ export interface HeldDelivery {
 }
 export interface SubagentRuntime {
     runningSubagents: Map<string, RunningSubagent>;
+    /** Same-process, Pi-only custody. The run session still owns every child. */
+    transfer?: TransferState;
     /** Persistent launches acquiring resources but not yet represented by a row. */
     persistentReservations?: Set<string>;
     session?: PiRunSession;

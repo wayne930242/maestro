@@ -362,6 +362,23 @@ export function createDelivery({
 		if (!shouldDeliverSubagentCompletion(running)) return suppress(running);
 		const api = runtime.liveApi;
 		if (api) return settle(api, record, result, task, io);
+		const transfer = runtime.transfer?.pending;
+		if (transfer) {
+			// The producer and its pane stay owned until the host accepts this run's
+			// end. A synchronous refusal leaves the same event queued for retry.
+			return new Promise((resolve) => {
+				transfer.outbox.set(record.id, (live) => {
+					if (!live || !shouldDeliverSubagentCompletion(running)) {
+						resolve(suppress(running));
+						return;
+					}
+					settle(live, record, result, task, io, true);
+					running.lifecycle = markDelivery(running.lifecycle, "delivered");
+					runningSubagents.delete(running.id);
+					resolve("delivered");
+				});
+			});
+		}
 		// Reload or session-replacement gap: Pi has invalidated the replaced API and
 		// the replacement's session_start has not bound one. Hold the row pending;
 		// RunSession keeps ownership (and the pane) until this settles. A quit
@@ -386,6 +403,7 @@ export function createDelivery({
 		result: PiCompletedMetadata,
 		task: Task,
 		io: PiSettlementIO,
+		transferring = false,
 	): "delivered" {
 		const running: RunningSubagent = record;
 		if (running.persistent) {
@@ -410,10 +428,12 @@ export function createDelivery({
 			updateWidget();
 			return "delivered";
 		}
-		// Preserve ordinary mark-delivered/delete-before-send and failed-send retention.
-		running.lifecycle = markDelivery(running.lifecycle, "delivered");
-		runningSubagents.delete(running.id);
-		updateWidget();
+		// Outside a transfer preserve mark-delivered/delete-before-send semantics.
+		if (!transferring) {
+			running.lifecycle = markDelivery(running.lifecycle, "delivered");
+			runningSubagents.delete(running.id);
+			updateWidget();
+		}
 		const item = task.item !== undefined ? { item: task.item } : {};
 		// The run's id and every spawned attempt: a host ties the end to its launch
 		// by the id, and books each attempt's session file.

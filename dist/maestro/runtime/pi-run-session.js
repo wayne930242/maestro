@@ -48,6 +48,17 @@ export function observePiActivity(input, observedAt) {
 // The previous facade carries its live composition explicitly across module replacement.
 // No module-local lookup can accidentally rediscover an owner.
 const OWNER = Symbol.for("pi-herdr-agents/PiRunSession-owner");
+/** Rotation needs the owner's inventory, not just the presentation rows. */
+export function piRunInventory(session) {
+    // SAFETY: the composition key is installed by createDefaultRunSession only.
+    const state = session[OWNER];
+    if (!state)
+        return undefined;
+    return {
+        acquiring: state.pending.size > 0,
+        records: Array.from(state.entries.values(), (entry) => entry.record),
+    };
+}
 // A detached close can outlive settlement without capturing a child, metadata,
 // adapter, current hook binding or the composition registry.
 function temporarySurfaceRelease(provider, surface) {

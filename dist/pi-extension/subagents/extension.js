@@ -1,5 +1,6 @@
 import { ROLE_PACK_DISCOVERY_EVENT } from "../../maestro/core/roles/discovery.js";
 import { withEncodedToolErrors } from "./tool-boundary.js";
+import { registerTransfer } from "./transfer.js";
 import { trackDeferredTools } from "./deferred-tools.js";
 import { join } from "node:path";
 import { createDefaultRunSession, } from "../../maestro/runtime/index.js";
@@ -159,7 +160,10 @@ export function createPiExtension(hostOptions) {
                 return launchSnapshot(ctx, thinking);
             },
             hooks: {
-                onSpawned(record) {
+                onSpawned(record, _started, task) {
+                    // A fallback never creates new authority, including for a legacy row.
+                    if (!runningSubagents.has(record.id))
+                        transfer.onSpawned(task);
                     // weihung fork: a replacement attempt that runs another model is
                     // said to the parent (the launch result said a first attempt's).
                     announceFallbackSubstitution(runtime.liveApi, runningSubagents.get(record.id), record);
@@ -218,6 +222,18 @@ export function createPiExtension(hostOptions) {
         }, runtime.session);
         runtime.pi = pi;
         const parentSession = !process.env.PI_SUBAGENT_ID;
+        function refreshRows() {
+            if (runningSubagents.size === 0)
+                return;
+            startWidgetRefresh();
+            startStatusRefresh(pi);
+            updateWidget();
+        }
+        const transfer = registerTransfer(pi, runtime, parentSession, stopRefresh, (ctx) => {
+            runtime.latestCtx = ctx;
+            bindLiveApi(runtime, pi);
+            refreshRows();
+        });
         // Report accepted no-op role settings once per parent extension load, not on
         // every session transition, listing, or child launch.
         let roleConfigDeprecationsReported = !parentSession;
@@ -248,11 +264,14 @@ export function createPiExtension(hostOptions) {
         // Capture the UI context for widget updates and restore presentation for
         // subagents whose watchers survived a reload.
         pi.on("session_start", async (event, ctx) => {
-            runtime.latestCtx = ctx;
+            const live = transfer.start(ctx);
+            if (live)
+                runtime.latestCtx = ctx;
             // Every extension has registered by now, so Pi's tool_search is known.
             deferredTools.ensureReachable();
-            // This load's API is bound now: deliver results held across the gap.
-            bindLiveApi(runtime, pi);
+            // Explicit rotation waits for activation, even on a matching session_start.
+            if (live)
+                bindLiveApi(runtime, pi);
             if (!roleConfigDeprecationsReported) {
                 roleConfigDeprecationsReported = true;
                 for (const message of roleConfig.deprecations)
@@ -276,11 +295,9 @@ export function createPiExtension(hostOptions) {
             // Pi copies guidelines at registration. Refresh its copy now that the
             // current session's model catalog and task preferences are known.
             registerLaunchTool();
-            if (runningSubagents.size > 0) {
-                startWidgetRefresh();
-                startStatusRefresh(pi);
-                updateWidget();
-            }
+            if (live && runtime.liveApi)
+                refreshRows();
+            transfer.ready(event, ctx);
         });
         // A child that is itself waiting on subagents is not asked whether it is done.
         const stopChildBusy = pi.events.on(CHILD_BUSY_CHANNEL, (raw) => {
@@ -297,9 +314,12 @@ export function createPiExtension(hostOptions) {
                 probe.snapshot = projectTrackedRuns(runningSubagents);
         });
         // Clean up on session shutdown
-        pi.on("session_shutdown", async (event, _ctx) => {
+        pi.on("session_shutdown", async (event, ctx) => {
             stopChildBusy();
             stopTrackedRuns();
+            transfer.shutdown(event, ctx);
+            if (runtime.pi !== pi)
+                return;
             stopRefresh();
             // Pi invalidates this context and API once shutdown returns. Watchers that
             // survive a reload must neither read the context nor send through the API;
@@ -321,6 +341,7 @@ export function createPiExtension(hostOptions) {
                 // No replacement session will start: held completions are suppressed and
                 // waiting fallback preparations end without launching.
                 releaseHeldDeliveries(runtime, undefined);
+                transfer.quit();
                 // The coordinator is already closed synchronously. Clear only this owner
                 // before the shutdown await so another in-process host cannot adopt it.
                 if (runtime.session === session)
@@ -336,7 +357,7 @@ export function createPiExtension(hostOptions) {
         const shouldRegister = (name) => !deniedTools.has(name);
         // Every tool and command registers through one boundary that encodes
         // thrown errors before they reach the parent.
-        const host = withEncodedToolErrors(deferredTools.api);
+        const host = withEncodedToolErrors(deferredTools.api, transfer.enter);
         registerWorktreeTools(host, { parentSession, cleanupInput });
         registerTaskModelTool(host, { shouldRegister, configExamplePath });
         function registerLaunchTool() {

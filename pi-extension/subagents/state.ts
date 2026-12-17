@@ -16,6 +16,7 @@ import type {
 	SubagentLifecycle,
 } from "../../maestro/core/lifecycle.ts";
 import { SUBAGENT_RUNTIME_KEY } from "../../maestro/core/undelivered-children.ts";
+import type { TransferState } from "./transfer.ts";
 import type { NoticeBudget } from "../../maestro/core/specialist-notice.ts";
 import type {
 	WorktreeHandoff,
@@ -172,6 +173,8 @@ export interface HeldDelivery {
 
 export interface SubagentRuntime {
 	runningSubagents: Map<string, RunningSubagent>;
+	/** Same-process, Pi-only custody. The run session still owns every child. */
+	transfer?: TransferState;
 	/** Persistent launches acquiring resources but not yet represented by a row. */
 	persistentReservations?: Set<string>;
 	session?: PiRunSession;

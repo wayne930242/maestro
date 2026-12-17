@@ -15,16 +15,21 @@ function encodedMessage(message) {
  * error reaches the parent as one encoded line, whichever tool or command
  * threw it, with the original kept as `cause`.
  */
-export function withEncodedToolErrors(pi) {
+export function withEncodedToolErrors(pi, enter) {
     const registerTool = (tool) => {
         const execute = async (...args) => {
+            let leave;
             try {
+                leave = enter?.(args[4]);
                 return await tool.execute(...args);
             }
             catch (error) {
                 if (error instanceof HostEncodedError)
                     throw error;
                 throw new Error(encodedMessage(error instanceof Error ? error.message : String(error)), { cause: error });
+            }
+            finally {
+                leave?.();
             }
         };
         Object.defineProperty(execute, ENCODED_TOOL_ERRORS, { value: true });
@@ -34,13 +39,18 @@ export function withEncodedToolErrors(pi) {
         pi.registerCommand(name, {
             ...command,
             async handler(...args) {
+                let leave;
                 try {
+                    leave = enter?.(args[1]);
                     return await command.handler(...args);
                 }
                 catch (error) {
                     if (error instanceof HostEncodedError)
                         throw error;
                     throw new Error(encodedMessage(error instanceof Error ? error.message : String(error)), { cause: error });
+                }
+                finally {
+                    leave?.();
                 }
             },
         });

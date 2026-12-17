@@ -1,4 +1,7 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {
+	ExtensionAPI,
+	ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
 import {
 	encodeHostValue,
 	HOST_ERROR_CHARS,
@@ -24,10 +27,15 @@ function encodedMessage(message: string): string {
  * error reaches the parent as one encoded line, whichever tool or command
  * threw it, with the original kept as `cause`.
  */
-export function withEncodedToolErrors(pi: ExtensionAPI): ExtensionAPI {
+export function withEncodedToolErrors(
+	pi: ExtensionAPI,
+	enter?: (ctx: ExtensionContext) => () => void,
+): ExtensionAPI {
 	const registerTool: ExtensionAPI["registerTool"] = (tool) => {
 		const execute: typeof tool.execute = async (...args) => {
+			let leave: (() => void) | undefined;
 			try {
+				leave = enter?.(args[4]);
 				return await tool.execute(...args);
 			} catch (error) {
 				if (error instanceof HostEncodedError) throw error;
@@ -37,6 +45,8 @@ export function withEncodedToolErrors(pi: ExtensionAPI): ExtensionAPI {
 					),
 					{ cause: error },
 				);
+			} finally {
+				leave?.();
 			}
 		};
 		Object.defineProperty(execute, ENCODED_TOOL_ERRORS, { value: true });
@@ -46,7 +56,9 @@ export function withEncodedToolErrors(pi: ExtensionAPI): ExtensionAPI {
 		pi.registerCommand(name, {
 			...command,
 			async handler(...args) {
+				let leave: (() => void) | undefined;
 				try {
+					leave = enter?.(args[1]);
 					return await command.handler(...args);
 				} catch (error) {
 					if (error instanceof HostEncodedError) throw error;
@@ -56,6 +68,8 @@ export function withEncodedToolErrors(pi: ExtensionAPI): ExtensionAPI {
 						),
 						{ cause: error },
 					);
+				} finally {
+					leave?.();
 				}
 			},
 		});
