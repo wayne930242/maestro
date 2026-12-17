@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.9 (2026-12-17)
+
+### Session rotation
+- When Pi verifies a session rotation within the same process, the new session can control running subagents and receive their pending questions and results.
+  An ordinary session switch does not transfer control.
+
 ## 0.5.8 (2026-12-14)
 
 ### Fixes
