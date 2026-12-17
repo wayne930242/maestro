@@ -227,7 +227,7 @@ export function registerTransfer(pi, runtime, parent, pause, resume) {
                 state.controllers.set(task, current);
         },
         enter(ctx) {
-            if (!currentLoad() ||
+            if ((state.used.size > 0 && !currentLoad()) ||
                 state.pending ||
                 (state.active &&
                     (!owns(state.active.to) ||
@@ -248,7 +248,14 @@ export function registerTransfer(pi, runtime, parent, pause, resume) {
             if (offer)
                 return false;
             if (state.active && !same(current, state.active.to)) {
-                if (state.active.runs.some((run) => rows.has(run.id)))
+                // A receipt names only the carried runs. The successor may have
+                // launched more since then; a plain switch inherits none of them.
+                const owned = runtime.session && piRunInventory(runtime.session);
+                if (rows.size ||
+                    state.calls ||
+                    !owned ||
+                    owned.acquiring ||
+                    owned.records.length)
                     return false;
                 state.active = undefined;
             }
@@ -258,6 +265,11 @@ export function registerTransfer(pi, runtime, parent, pause, resume) {
             if (!currentLoad() || context !== ctx)
                 return;
             const offer = state.pending;
+            if (offer &&
+                !offer.sourceLoad &&
+                event.reason === "reload" &&
+                same(current, offer.from))
+                offer.sourceLoad = load;
             if (offer?.stage.kind === "bound" &&
                 event.reason === "new" &&
                 event.previousSessionFile === offer.from.file &&
@@ -270,11 +282,14 @@ export function registerTransfer(pi, runtime, parent, pause, resume) {
             retired = true;
             context = undefined;
             const offer = state.pending;
-            if (offer?.sourceLoad === load &&
-                offer.stage.kind === "prepared" &&
-                event.reason === "new" &&
-                same(current, offer.from) &&
-                same(identity(ctx.sessionManager), offer.from))
+            if (offer?.sourceLoad !== load ||
+                !same(current, offer.from) ||
+                !same(identity(ctx.sessionManager), offer.from))
+                return;
+            if (event.reason === "reload" &&
+                (offer.stage.kind === "prepared" || offer.stage.kind === "aborting"))
+                offer.sourceLoad = undefined;
+            if (offer.stage.kind === "prepared" && event.reason === "new")
                 offer.stage = { kind: "detached", target: event.targetSessionFile };
         },
         quit() {

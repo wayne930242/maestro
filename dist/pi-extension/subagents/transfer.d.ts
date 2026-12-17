@@ -25,7 +25,8 @@ type Stage = {
 };
 interface Offer extends Attempt {
     stage: Stage;
-    sourceLoad: symbol;
+    /** Cleared only by a verified source reload, not a session switch. */
+    sourceLoad?: symbol;
     remaining: Map<string, RunningSubagent>;
     /** One terminal event per supervised run. A thrown send remains here. */
     outbox: Map<string, (api?: ExtensionAPI) => void>;

@@ -38,7 +38,8 @@ type Stage =
 	| { kind: "bound" | "verified" | "claimed"; to: Identity };
 interface Offer extends Attempt {
 	stage: Stage;
-	sourceLoad: symbol;
+	/** Cleared only by a verified source reload, not a session switch. */
+	sourceLoad?: symbol;
 	remaining: Map<string, RunningSubagent>;
 	/** One terminal event per supervised run. A thrown send remains here. */
 	outbox: Map<string, (api?: ExtensionAPI) => void>;
@@ -321,7 +322,7 @@ export function registerTransfer(
 		},
 		enter(ctx?: ExtensionContext) {
 			if (
-				!currentLoad() ||
+				(state.used.size > 0 && !currentLoad()) ||
 				state.pending ||
 				(state.active &&
 					(!owns(state.active.to) ||
@@ -341,7 +342,17 @@ export function registerTransfer(
 			const offer = state.pending;
 			if (offer) return false;
 			if (state.active && !same(current, state.active.to)) {
-				if (state.active.runs.some((run) => rows.has(run.id))) return false;
+				// A receipt names only the carried runs. The successor may have
+				// launched more since then; a plain switch inherits none of them.
+				const owned = runtime.session && piRunInventory(runtime.session);
+				if (
+					rows.size ||
+					state.calls ||
+					!owned ||
+					owned.acquiring ||
+					owned.records.length
+				)
+					return false;
 				state.active = undefined;
 			}
 			return true;
@@ -349,6 +360,13 @@ export function registerTransfer(
 		ready(event: SessionStartEvent, ctx: ExtensionContext) {
 			if (!currentLoad() || context !== ctx) return;
 			const offer = state.pending;
+			if (
+				offer &&
+				!offer.sourceLoad &&
+				event.reason === "reload" &&
+				same(current, offer.from)
+			)
+				offer.sourceLoad = load;
 			if (
 				offer?.stage.kind === "bound" &&
 				event.reason === "new" &&
@@ -364,12 +382,17 @@ export function registerTransfer(
 			context = undefined;
 			const offer = state.pending;
 			if (
-				offer?.sourceLoad === load &&
-				offer.stage.kind === "prepared" &&
-				event.reason === "new" &&
-				same(current, offer.from) &&
-				same(identity(ctx.sessionManager), offer.from)
+				offer?.sourceLoad !== load ||
+				!same(current, offer.from) ||
+				!same(identity(ctx.sessionManager), offer.from)
 			)
+				return;
+			if (
+				event.reason === "reload" &&
+				(offer.stage.kind === "prepared" || offer.stage.kind === "aborting")
+			)
+				offer.sourceLoad = undefined;
+			if (offer.stage.kind === "prepared" && event.reason === "new")
 				offer.stage = { kind: "detached", target: event.targetSessionFile };
 		},
 		quit() {

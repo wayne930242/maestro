@@ -370,6 +370,83 @@ test("cancel a waiting fallback immediately after activation without launching a
 		await b.shutdown("quit");
 	}));
 
+test("a reload of the exact source can abort its unclaimed offer and release the queued result once", () =>
+	fixture(async (f) => {
+		const { load } = world(f);
+		const a = load();
+		await a.start();
+		const child = await a.launch("worker");
+		const id = randomUUID();
+		assert.equal(a.ask("prepare", id).ok, true);
+		await a.shutdown("reload");
+		f.complete(child);
+		await until(() => !!f.session.getCompleted(child.id));
+		const reloaded = load(undefined, a.sm);
+		await reloaded.start(undefined, "reload");
+		assert.equal(reloaded.sentMessages.length, 0);
+		assert.equal(reloaded.ask("abort", id).ok, true);
+		assert.equal(reloaded.ask("abort", id).ok, true);
+		assert.equal(reloaded.sentMessages.length, 1);
+		assert.equal(reloaded.sentMessages[0].message.details.id, child.id);
+		await reloaded.shutdown("quit");
+	}));
+
+for (const reason of ["new", "resume", "fork"]) {
+	test(`a plain ${reason} cannot acquire a successor's later launch or its fallback`, () =>
+		fixture(async (f) => {
+			const { runtime, load } = world(f);
+			const a = load();
+			await a.start();
+			const id = randomUUID();
+			const offer = a.ask("prepare", id);
+			assert.ok(offer.bind);
+			await a.shutdown();
+			const b = load(a.file);
+			offer.bind(b.sm);
+			await b.start(a.file);
+			assert.equal(b.ask("claim", id, a.file, b.file).ok, true);
+			assert.equal(b.ask("activate", id, a.file, b.file).ok, true);
+			const child = await b.launch("later", "test/one, test/two");
+			const ends = await b.launch("finished");
+			await b.shutdown(reason);
+			const c = load(b.file);
+			await c.start(b.file, reason);
+			await assert.rejects(
+				c.execute("subagent_interrupt", { id: child.id }),
+				/transfer/,
+			);
+			await assert.rejects(
+				c.execute("subagent_cancel", { id: child.id }, null),
+				/transfer/,
+			);
+			await assert.rejects(
+				b.execute("subagent_cancel", { id: child.id }, null),
+				/transfer/,
+			);
+			f.complete(ends);
+			f.complete(child, { type: "error", errorMessage: "busy" });
+			await until(() => runtime.heldDeliveries?.length === 2);
+			assert.equal(c.sentMessages.length, 0);
+			assert.equal(f.commands.length, 2);
+			await c.shutdown("resume");
+			const returned = load(undefined, b.sm);
+			await returned.start(c.file, "resume");
+			await until(() => runtime.runningSubagents.get(child.id) !== child);
+			assert.equal(f.commands.length, 3);
+			const fallback = runtime.session!.getRecord(child.id)!;
+			f.complete(fallback);
+			await until(() => runtime.runningSubagents.size === 0);
+			assert.deepEqual(
+				returned.sentMessages
+					.filter((m) => m.message.customType === "subagent_result")
+					.map((m) => m.message.details.id),
+				[ends.id, child.id],
+			);
+			assert.equal(c.sentMessages.length, 0);
+			await returned.shutdown("quit");
+		}));
+}
+
 for (const bad of ["previous", "file", "id", "resume", "no binder"]) {
 	test(`refuse a replacement with wrong ${bad} without releasing the run`, () =>
 		fixture(async (f) => {
