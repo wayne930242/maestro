@@ -45,6 +45,8 @@ export interface SubagentResult {
     runtimePlan?: ResolvedRuntimePlan;
     /** The accept verdict; absent means no check was requested. */
     accept?: AcceptOutcome;
+    /** `summary` is older child text, not a final report. */
+    staleReport?: true;
 }
 /**
  * State for a launched (but not yet completed) subagent.

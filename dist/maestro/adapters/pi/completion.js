@@ -48,9 +48,12 @@ export function interpretExitSidecar(payload) {
     }
     if (payload?.type === "done") {
         const accept = parseChildAcceptReport(payload.accept);
-        return accept
-            ? { reason: "done", exitCode: 0, accept }
-            : { reason: "done", exitCode: 0 };
+        const result = { reason: "done", exitCode: 0 };
+        if (accept)
+            result.accept = accept;
+        if (payload.staleReport === true)
+            result.staleReport = true;
+        return result;
     }
     return {
         reason: "error",

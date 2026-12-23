@@ -100,8 +100,8 @@
 			"archive": "provenance/upstream/docs/tools.md",
 			"classification": "split",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a). | weihung fork: the subagent_send description names agy children (agy harness)",
-				"blob": "0f0b9527507b587d449e247157d6bc3d838b31f9"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a). | weihung fork: the subagent_send description names agy children (agy harness) | weihung fork: document how subagent_done closes.",
+				"blob": "6ff721ca63989ff5bbccdbebed15f4295ac6431a"
 			}
 		},
 		{
@@ -177,6 +177,11 @@
 		},
 		{
 			"kind": "new",
+			"destination": "maestro/adapters/pi/child/done-gate.ts",
+			"reason": "What subagent_done would lose (no report since the last work, undelivered children), asked back once before the child closes."
+		},
+		{
+			"kind": "new",
 			"destination": "maestro/adapters/pi/project-memory-consent.ts",
 			"reason": "Child launches read @pify/memory's remembered project-memory consent so an unwatched child never waits on its consent dialog."
 		},
@@ -206,8 +211,8 @@
 			"blob": "3b1058a3120ed01c98681e1c316d02dc078d1402",
 			"archive": "provenance/upstream/maestro/adapters/pi/child/protocol.ts",
 			"owned_change": {
-				"reason": "weihung fork: child asks the pi-herdr-agents:exit-hold event-bus channel before it auto-exits or reports a persistent task done (pi-herdr-agents fork 74f9983) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0)",
-				"blob": "63bd3d0c1cc42c5c60b4394b022d4415f068d283"
+				"reason": "weihung fork: child asks the pi-herdr-agents:exit-hold event-bus channel before it auto-exits or reports a persistent task done (pi-herdr-agents fork 74f9983) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: subagent_done asks once for a missing report or about running children before it closes, and marks an older report in the .exit sidecar.",
+				"blob": "ad2d98fd630ddfad7a9f2a44caab424fa24385e3"
 			}
 		},
 		{
@@ -215,7 +220,11 @@
 			"source": "maestro/adapters/pi/completion.ts",
 			"destination": "maestro/adapters/pi/completion.ts",
 			"blob": "2593ea0ab3aaf659defcbacd59573c6ad67d918b",
-			"archive": "provenance/upstream/maestro/adapters/pi/completion.ts"
+			"archive": "provenance/upstream/maestro/adapters/pi/completion.ts",
+			"owned_change": {
+				"reason": "weihung fork: a done sidecar may carry staleReport.",
+				"blob": "2f5bd0a9cdf25b019dbd7a42d0017b4bd348ba46"
+			}
 		},
 		{
 			"kind": "copy",
@@ -618,8 +627,8 @@
 			"blob": "8cd2d264f055d6e831ed6262c4b4e391375ea361",
 			"archive": "provenance/upstream/maestro/core/types.ts",
 			"owned_change": {
-				"reason": "#149: CompletionEvidence.exitOutput carries a child's last terminal lines when it fails before its session starts. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | Role defaults carry Pi prompt isolation.",
-				"blob": "6445df9a48a429e36981944b6da62fafed03f24e"
+				"reason": "#149: CompletionEvidence.exitOutput carries a child's last terminal lines when it fails before its session starts. | weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | Role defaults carry Pi prompt isolation. | weihung fork: completion evidence carries staleReport.",
+				"blob": "cc9b2a4c246d00edb47b36a5a8effe8158bdfc72"
 			}
 		},
 		{
@@ -629,8 +638,8 @@
 			"blob": "4cd823eb6593cf0ff855470a37881894c690a56c",
 			"archive": "provenance/upstream/maestro/core/undelivered-children.ts",
 			"owned_change": {
-				"reason": "Tracked-run snapshot (pi-herdr-agents:runs:v1): hasUndeliveredChildren reads projectTrackedRuns (maestro/core/tracked-runs.ts), the projection the probe answers; the registry row type moved there as TrackedRunRow. Behaviour unchanged: an ordinary row whose delivery is pending (or absent) counts; persistent and suppressed rows do not.",
-				"blob": "39a0c5709ed675bdbac4cb9ea3b4212b7637f8ca"
+				"reason": "Tracked-run snapshot (pi-herdr-agents:runs:v1): hasUndeliveredChildren reads projectTrackedRuns (maestro/core/tracked-runs.ts), the projection the probe answers; the registry row type moved there as TrackedRunRow. Behaviour unchanged: an ordinary row whose delivery is pending (or absent) counts; persistent and suppressed rows do not. | weihung fork: countUndeliveredChildren counts the same rows, for subagent_done.",
+				"blob": "75ca10bb04889da0daf4cea8740ed229e2962eaf"
 			}
 		},
 		{
@@ -705,8 +714,8 @@
 			"blob": "38ce85d8dfcc8bdb09efda9cca40c755a23f8eaf",
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session-types.ts",
 			"owned_change": {
-				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option. | Record Pi project trust for the launched cwd and relay the decision. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: PiRunRecord.harness also marks a codex child; codexCommand option (codex harness).",
-				"blob": "6f48b544d8d5a044bc31cf672dc6ebd75a06108a"
+				"reason": "weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | weihung fork: PiRunRecord.harness marks an agy child; agyCommand option. | Record Pi project trust for the launched cwd and relay the decision. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: PiRunRecord.harness also marks a codex child; codexCommand option (codex harness). | weihung fork: PiCompletedMetadata.staleReport.",
+				"blob": "d68cf1079401635452aeee41583920c0172695ba"
 			}
 		},
 		{
@@ -717,8 +726,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it. | weihung fork: a fallback attempt runs fallbackPlan, which names the routed model it replaces and the last failure. | Expose pending acquisitions and owned run records for rotation checks.",
-				"blob": "31784a30d90929f3b298070c988717367742444d"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it. | weihung fork: a fallback attempt runs fallbackPlan, which names the routed model it replaces and the last failure. | Expose pending acquisitions and owned run records for rotation checks. | weihung fork: a completed run whose text is older carries staleReport.",
+				"blob": "af7d071163db5ac724f480894b8957c221b99b9e"
 			}
 		},
 		{
@@ -916,8 +925,8 @@
 			"blob": "529179ef4077c7d32852aeb5d1d136032f59d4d6",
 			"archive": "provenance/upstream/pi-extension/subagents/presentation.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Report only transcript-observed agy models. | weihung fork: the completion's Requested model prefers the plan's substitution.requested.",
-				"blob": "b6607c4e7a6f7ae689d47dc0227697900e8f68ed"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Report only transcript-observed agy models. | weihung fork: the completion's Requested model prefers the plan's substitution.requested. | weihung fork: a result without a final report says its text is older.",
+				"blob": "8f3c364621c990cbb9b89d3a8e8727d2530d3ef4"
 			}
 		},
 		{
@@ -927,8 +936,8 @@
 			"blob": "f77f4a5c79cf1bb410db68fbcc78dfa1d9acbe11",
 			"archive": "provenance/upstream/pi-extension/subagents/state.ts",
 			"owned_change": {
-				"reason": "weihung fork: RunningSubagent.harness marks an agy child for hosts that route messages. | weihung fork: RunningSubagent.harness also marks a codex child (codex harness). | Keep rotation state on the shared Pi runtime.",
-				"blob": "9bccd6fe0c88c37a82f820ddce06de83cae831eb"
+				"reason": "weihung fork: RunningSubagent.harness marks an agy child for hosts that route messages. | weihung fork: RunningSubagent.harness also marks a codex child (codex harness). | Keep rotation state on the shared Pi runtime. | weihung fork: SubagentResult.staleReport.",
+				"blob": "d9364c70bfed5b667aac061b57f768dfbd069eb6"
 			}
 		},
 		{

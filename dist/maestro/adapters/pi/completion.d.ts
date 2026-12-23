@@ -17,6 +17,8 @@ export interface CompletionResult {
     errorSource?: "child" | "host";
     /** The child's own accept-check report; evidence, never the verdict. */
     accept?: ChildAcceptReport;
+    /** The child closed without writing a report since its last work: any text it left is older. */
+    staleReport?: true;
 }
 export interface CompletionOptions {
     /** Native lifetime evidence is independent of OSC agent/task status. */

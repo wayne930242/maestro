@@ -16,6 +16,7 @@ import {
 	readPersistentTaskEvents,
 } from "../session.ts";
 import { createSubagentActivityRecorder } from "../activity-file.ts";
+import { createDoneGate, isReportMissing } from "./done-gate.ts";
 import { createDoneNudge } from "./done-nudge.ts";
 import { registerDeclaredSkills } from "./declared-skills.ts";
 import { isChildBusy } from "../../../core/child-busy.ts";
@@ -25,7 +26,10 @@ import {
 	type ProcessIdentityProbe,
 } from "../process-identity.ts";
 import { isString } from "../../../core/config/type-guards.ts";
-import { hasUndeliveredChildren } from "../../../core/undelivered-children.ts";
+import {
+	countUndeliveredChildren,
+	hasUndeliveredChildren,
+} from "../../../core/undelivered-children.ts";
 import {
 	ACCEPT_FILE_ENV,
 	type ChildAcceptReport,
@@ -261,6 +265,8 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 		let sessionContext:
 			| Pick<ExtensionContext, "isIdle" | "abort" | "shutdown">
 			| undefined;
+		const doneGate = createDoneGate();
+		let nudgeSent = false;
 		// A child without auto-exit closes only through subagent_done, so one that
 		// forgets it is asked once whether its task is complete.
 		const doneNudge =
@@ -268,8 +274,10 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 				? createDoneNudge({
 						// A run that starts between the idle check and delivery queues the
 						// question instead of rejecting it.
-						send: (message) =>
-							pi.sendUserMessage(message, { deliverAs: "followUp" }),
+						send: (message) => {
+							nudgeSent = true;
+							pi.sendUserMessage(message, { deliverAs: "followUp" });
+						},
 						isBusy: () => isChildBusy(pi.events),
 					})
 				: undefined;
@@ -296,6 +304,10 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 		pi.on("before_agent_start", () => {
 			recorder.beforeAgentStart();
 			doneNudge?.runStarting();
+			// The nudge brings nothing new, and speaks once: a call it prompts
+			// after a refusal is the repeated call that closes.
+			if (!nudgeSent) doneGate.reset();
+			nudgeSent = false;
 		});
 
 		pi.on("agent_start", () => {
@@ -625,8 +637,27 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 				"It will close this session and return your results to the main session. " +
 				"Your LAST assistant message before calling this becomes the summary returned to the caller.",
 			parameters: Type.Object({}),
-			async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
+			async execute(toolCallId, _params, _signal, _onUpdate, ctx) {
 				const sessionFile = process.env.PI_SUBAGENT_SESSION;
+				let staleReport = false;
+				// A persistent specialist stays open, so it drops nothing here.
+				if (!persistent) {
+					try {
+						staleReport = isReportMissing(
+							ctx.sessionManager.getBranch(),
+							toolCallId,
+						);
+					} catch {
+						// Without session evidence the call closes as asked.
+					}
+					const refusal = doneGate.refuse({
+						undeliveredChildren: countUndeliveredChildren(),
+						reportMissing: staleReport,
+					});
+					// Before the recorder: its done snapshot is final.
+					if (refusal)
+						return { content: [{ type: "text", text: refusal }], details: {} };
+				}
 				recorder.subagentDone();
 				if (persistent) {
 					if (!sessionFile || !currentTask) {
@@ -658,7 +689,9 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 				if (sessionFile) {
 					writeFileSync(
 						`${sessionFile}.exit`,
-						JSON.stringify({ type: "done" }),
+						JSON.stringify(
+							staleReport ? { type: "done", staleReport } : { type: "done" },
+						),
 					);
 				}
 				completionFinalized = true;

@@ -323,6 +323,9 @@ const PROVIDER_ERROR_NEXT_ACTION = "The subagent did not produce a result. Next 
     "subagent with a supported model or configured fallback; use " +
     "subagent_resume only after resolving access for this session's stored " +
     "model because resume does not select a model.";
+const STALE_REPORT = [
+    hostText("No final report: this sub-agent closed without writing one after its last work. The text below is an older message, not its result."),
+];
 /**
  * A summary body: the child's own text is the enveloped report; a host
  * fallback or a relayed error is one encoded host line.
@@ -368,6 +371,7 @@ export function resolveResultPresentation(result, name, runtimeMismatch) {
                         : hostLine `Sub-agent "${name}" failed (exit code ${String(result.exitCode)}).`,
                     checkField(result.accept),
                 ],
+                ...(result.staleReport && summary.report ? [STALE_REPORT] : []),
                 ...summary.head,
             ],
             report: summary.report,

@@ -12,7 +12,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { DONE_NUDGE_MESSAGE } from "../../maestro/adapters/pi/child/done-nudge.ts";
+import {
+	DONE_NUDGE_DELAY_MS,
+	DONE_NUDGE_MESSAGE,
+} from "../../maestro/adapters/pi/child/done-nudge.ts";
 import subagentDoneExtension from "../../maestro/adapters/pi/child/protocol.ts";
 import { SUBAGENT_RUNTIME_KEY } from "../../maestro/core/undelivered-children.ts";
 import type { TrackedRunRow } from "../../maestro/core/tracked-runs.ts";
@@ -85,7 +88,9 @@ interface Child {
 	sessionFile: string;
 	shutdowns(): number;
 	/** Emits one extension event to the child protocol. */
-	emit(name: string): void;
+	emit(name: string, event?: { messages?: MessageEntry["message"][] }): void;
+	/** The prompts the child protocol sent into its own session. */
+	prompts: string[];
 	/** Calls subagent_done as `id`; the branch must already hold that call. */
 	done(id: string): Promise<string>;
 	exit(): ExitSidecar | undefined;
@@ -118,7 +123,8 @@ async function withChild(
 		runningSubagents: new Map(children.map((row, i) => [`child-${i}`, row])),
 	};
 	try {
-		const { api, eventHandlers, registeredTools } = createMockExtensionApi();
+		const { api, eventHandlers, registeredTools, sentUserMessages } =
+			createMockExtensionApi();
 		subagentDoneExtension(api);
 		const tool = registeredTools.find((t) => t.name === "subagent_done");
 		assert.ok(tool);
@@ -126,15 +132,19 @@ async function withChild(
 		let shutdowns = 0;
 		const ctx = {
 			shutdown: () => shutdowns++,
+			isIdle: () => true,
+			hasPendingMessages: () => false,
 			sessionManager: { getBranch: () => branch },
 		};
 		await run({
 			branch,
 			sessionFile,
 			shutdowns: () => shutdowns,
-			emit(name) {
-				for (const handler of eventHandlers.get(name) ?? []) handler({}, ctx);
+			emit(name, event = {}) {
+				for (const handler of eventHandlers.get(name) ?? [])
+					handler(event, ctx);
 			},
+			prompts: sentUserMessages,
 			async done(id) {
 				const result = await tool.execute(id, {}, undefined, undefined, ctx);
 				branch.push(toolResult(id, "subagent_done"));
@@ -232,6 +242,32 @@ describe("subagent_done without a report since the last work", () => {
 			assert.notEqual(await child.done("d2"), CLOSED);
 			assert.equal(child.exit(), undefined);
 		}));
+});
+
+describe("subagent_done prompted by the done nudge after a refusal", () => {
+	it("closes, since the nudge brings nothing new", (t) => {
+		t.mock.timers.enable({ apis: ["setTimeout"] });
+		return withChild(async (child) => {
+			child.emit("before_agent_start");
+			workedWithoutReport(child.branch);
+			child.branch.push(assistant(call("d1", "subagent_done")));
+			assert.notEqual(await child.done("d1"), CLOSED);
+			// The run ends without the report it was asked for.
+			const silent = assistant();
+			child.branch.push(silent);
+			child.emit("agent_end", { messages: [silent.message] });
+			child.emit("agent_settled");
+			t.mock.timers.tick(DONE_NUDGE_DELAY_MS);
+			assert.deepEqual(child.prompts, [DONE_NUDGE_MESSAGE]);
+			child.emit("before_agent_start");
+			child.branch.push(
+				user(DONE_NUDGE_MESSAGE),
+				assistant(call("d2", "subagent_done")),
+			);
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done", staleReport: true });
+		});
+	});
 });
 
 describe("subagent_done with the child's own subagents still running", () => {

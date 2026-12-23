@@ -9,7 +9,7 @@ interface RuntimeSlot {
     runningSubagents?: ReadonlyMap<string, TrackedRunRow>;
 }
 /**
- * Whether this process launched an ordinary child whose result, help request,
+ * How many ordinary children this process launched whose result, help request,
  * or cancellation has not yet been delivered to it.
  *
  * Ordinary completion removes a row just before it sends the result steer, so
@@ -18,6 +18,8 @@ interface RuntimeSlot {
  * registry by design until they are stopped, so they never count. It reads
  * the same projection the `pi-herdr-agents:runs:v1` probe answers.
  */
+export declare function countUndeliveredChildren(slot?: RuntimeSlot | undefined): number;
+/** Whether {@link countUndeliveredChildren} counts any. */
 export declare function hasUndeliveredChildren(slot?: RuntimeSlot | undefined): boolean;
 export {};
 //# sourceMappingURL=undelivered-children.d.ts.map

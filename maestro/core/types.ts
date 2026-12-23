@@ -209,6 +209,8 @@ export interface CompletionResult {
 	errorSource?: "child" | "host";
 	/** The child's own accept-check report; evidence only, never the verdict. */
 	accept?: ChildAcceptReport;
+	/** The child closed without writing a report since its last work: any text it left is older. */
+	staleReport?: true;
 }
 
 // pi-herdr-agents extension
@@ -242,6 +244,8 @@ export interface CompletionEvidence {
 	errorSource?: "child" | "host";
 	/** The child's own accept-check report from its sidecar; evidence only. */
 	accept?: ChildAcceptReport;
+	/** The child closed without writing a report since its last work: any text it left is older. */
+	staleReport?: true;
 	finalMessage?: { text: string; stopReason?: string; errorMessage?: string };
 	/**
 	 * The last lines a child printed when it failed before its session started:

@@ -2,12 +2,13 @@ import { Type } from "@sinclair/typebox";
 import { writeFileSync } from "node:fs";
 import { appendPersistentTaskEvent, consumePersistentTaskInbox, readPersistentDeliveryLedger, readPersistentTaskEvents, } from "../session.js";
 import { createSubagentActivityRecorder } from "../activity-file.js";
+import { createDoneGate, isReportMissing } from "./done-gate.js";
 import { createDoneNudge } from "./done-nudge.js";
 import { registerDeclaredSkills } from "./declared-skills.js";
 import { isChildBusy } from "../../../core/child-busy.js";
 import { readOwnProcessIdentity, writeProcessIdentityRecord, } from "../process-identity.js";
 import { isString } from "../../../core/config/type-guards.js";
-import { hasUndeliveredChildren } from "../../../core/undelivered-children.js";
+import { countUndeliveredChildren, hasUndeliveredChildren, } from "../../../core/undelivered-children.js";
 import { ACCEPT_FILE_ENV, } from "../../../core/accept.js";
 import { readAcceptSpecFile } from "../accept-runner.js";
 import { createChildAcceptLoop } from "./accept-check.js";
@@ -170,13 +171,18 @@ export function createChildExtension(renderWidget) {
         let latestAgentMessages;
         let completionFinalized = false;
         let sessionContext;
+        const doneGate = createDoneGate();
+        let nudgeSent = false;
         // A child without auto-exit closes only through subagent_done, so one that
         // forgets it is asked once whether its task is complete.
         const doneNudge = !autoExit && !persistent
             ? createDoneNudge({
                 // A run that starts between the idle check and delivery queues the
                 // question instead of rejecting it.
-                send: (message) => pi.sendUserMessage(message, { deliverAs: "followUp" }),
+                send: (message) => {
+                    nudgeSent = true;
+                    pi.sendUserMessage(message, { deliverAs: "followUp" });
+                },
                 isBusy: () => isChildBusy(pi.events),
             })
             : undefined;
@@ -200,6 +206,11 @@ export function createChildExtension(renderWidget) {
         pi.on("before_agent_start", () => {
             recorder.beforeAgentStart();
             doneNudge?.runStarting();
+            // The nudge brings nothing new, and speaks once: a call it prompts
+            // after a refusal is the repeated call that closes.
+            if (!nudgeSent)
+                doneGate.reset();
+            nudgeSent = false;
         });
         pi.on("agent_start", () => {
             agentStarted = true;
@@ -483,8 +494,25 @@ export function createChildExtension(renderWidget) {
                 "It will close this session and return your results to the main session. " +
                 "Your LAST assistant message before calling this becomes the summary returned to the caller.",
             parameters: Type.Object({}),
-            async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
+            async execute(toolCallId, _params, _signal, _onUpdate, ctx) {
                 const sessionFile = process.env.PI_SUBAGENT_SESSION;
+                let staleReport = false;
+                // A persistent specialist stays open, so it drops nothing here.
+                if (!persistent) {
+                    try {
+                        staleReport = isReportMissing(ctx.sessionManager.getBranch(), toolCallId);
+                    }
+                    catch {
+                        // Without session evidence the call closes as asked.
+                    }
+                    const refusal = doneGate.refuse({
+                        undeliveredChildren: countUndeliveredChildren(),
+                        reportMissing: staleReport,
+                    });
+                    // Before the recorder: its done snapshot is final.
+                    if (refusal)
+                        return { content: [{ type: "text", text: refusal }], details: {} };
+                }
                 recorder.subagentDone();
                 if (persistent) {
                     if (!sessionFile || !currentTask) {
@@ -511,7 +539,7 @@ export function createChildExtension(renderWidget) {
                     };
                 }
                 if (sessionFile) {
-                    writeFileSync(`${sessionFile}.exit`, JSON.stringify({ type: "done" }));
+                    writeFileSync(`${sessionFile}.exit`, JSON.stringify(staleReport ? { type: "done", staleReport } : { type: "done" }));
                 }
                 completionFinalized = true;
                 ctx.shutdown();

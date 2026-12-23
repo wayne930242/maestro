@@ -37,6 +37,8 @@ export interface CompletionResult {
 	errorSource?: "child" | "host";
 	/** The child's own accept-check report; evidence, never the verdict. */
 	accept?: ChildAcceptReport;
+	/** The child closed without writing a report since its last work: any text it left is older. */
+	staleReport?: true;
 }
 
 export interface CompletionOptions {
@@ -96,9 +98,10 @@ export function interpretExitSidecar(payload: any): CompletionResult {
 
 	if (payload?.type === "done") {
 		const accept = parseChildAcceptReport(payload.accept);
-		return accept
-			? { reason: "done", exitCode: 0, accept }
-			: { reason: "done", exitCode: 0 };
+		const result: CompletionResult = { reason: "done", exitCode: 0 };
+		if (accept) result.accept = accept;
+		if (payload.staleReport === true) result.staleReport = true;
+		return result;
 	}
 
 	return {

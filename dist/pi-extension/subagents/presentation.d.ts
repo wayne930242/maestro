@@ -157,6 +157,6 @@ export declare function launchDiagnosticsText(diagnostics: readonly string[] | u
 export declare function summaryMessage(result: Pick<SubagentResult, "summary" | "summarySource">, name: string, kind: ChildReportKind): Pick<ParentMessage, "report"> & {
     head: HostField[][];
 };
-export declare function resolveResultPresentation(result: Pick<SubagentResult, "exitCode" | "elapsed" | "summary" | "summarySource" | "sessionFile" | "errorMessage" | "fallbackAttempts" | "fallbackFailures" | "runtimePlan" | "worktree" | "accept">, name: string, runtimeMismatch?: string): ParentMessage;
+export declare function resolveResultPresentation(result: Pick<SubagentResult, "exitCode" | "elapsed" | "summary" | "summarySource" | "sessionFile" | "errorMessage" | "fallbackAttempts" | "fallbackFailures" | "runtimePlan" | "worktree" | "accept" | "staleReport">, name: string, runtimeMismatch?: string): ParentMessage;
 export declare function resolveCancelledPresentation(result: Pick<SubagentResult, "elapsed" | "sessionFile" | "fallbackAttempts" | "worktree" | "accept">, name: string, cancellation: RunCancellation): ParentMessage;
 //# sourceMappingURL=presentation.d.ts.map

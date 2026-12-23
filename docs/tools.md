@@ -151,7 +151,16 @@ An `auto-exit` child that launches its own subagents stays open until each of th
 - Persistent specialists are long-lived by design and never hold the exit.
 - A run that was aborted (Escape or `subagent_interrupt`) stays open, and a run that settles on a provider error still exits and reports the error, whatever is outstanding.
 - A grandchild that hangs without ever delivering keeps the child open. The child sees the usual stall advisories and can `subagent_cancel` it; the parent can also cancel or interrupt the child itself.
-- Children that are not `auto-exit` call `subagent_done` themselves and are unaffected.
+- Children that are not `auto-exit` close only through `subagent_done`; see below.
+
+### Closing with `subagent_done`
+
+`subagent_done` returns the child's last text as its report. The first call in a run that would lose something does not close the session. It answers what is missing:
+
+- The child wrote no text since its last work: a tool result, or a result or help request from its own subagents. A prompt, such as a user's approval, is not work, so a report written before it still counts. So does text in the same message as the call.
+- Subagents it launched are still running, with their number. Persistent specialists do not count.
+
+A second call in the same run closes the session as it is. If the report is still missing, the child's `.exit` sidecar is `{"type":"done","staleReport":true}`, and the parent's result says before the report block that the text is an older message, not the child's result. Persistent specialists stay open after `subagent_done` and are never asked.
 
 ## Spawning Subagents
 

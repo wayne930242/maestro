@@ -713,6 +713,8 @@ export function createDefaultRunSession(options, previous) {
                     generationId: child.generationId,
                     policyHash: child.policyHash,
                 };
+                if (evidence?.staleReport && summarySource === "child")
+                    entry.completed.staleReport = true;
                 // Every spawned attempt, a failed fallback's too: a host that books a
                 // run's spend reads each attempt's file, not only the last one's.
                 const attemptModel = usedRuntimeModel(child.runtimePlan) ??

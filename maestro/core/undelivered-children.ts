@@ -21,7 +21,7 @@ function readRuntimeSlot(): RuntimeSlot | undefined {
 }
 
 /**
- * Whether this process launched an ordinary child whose result, help request,
+ * How many ordinary children this process launched whose result, help request,
  * or cancellation has not yet been delivered to it.
  *
  * Ordinary completion removes a row just before it sends the result steer, so
@@ -30,10 +30,17 @@ function readRuntimeSlot(): RuntimeSlot | undefined {
  * registry by design until they are stopped, so they never count. It reads
  * the same projection the `pi-herdr-agents:runs:v1` probe answers.
  */
+export function countUndeliveredChildren(
+	slot: RuntimeSlot | undefined = readRuntimeSlot(),
+): number {
+	return projectTrackedRuns(slot?.runningSubagents).runs.filter(
+		(run) => !run.persistent && run.delivery === "pending",
+	).length;
+}
+
+/** Whether {@link countUndeliveredChildren} counts any. */
 export function hasUndeliveredChildren(
 	slot: RuntimeSlot | undefined = readRuntimeSlot(),
 ): boolean {
-	return projectTrackedRuns(slot?.runningSubagents).runs.some(
-		(run) => !run.persistent && run.delivery === "pending",
-	);
+	return countUndeliveredChildren(slot) > 0;
 }

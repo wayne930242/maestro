@@ -179,6 +179,8 @@ export interface PiCompletedMetadata {
     worktree?: PiWorktreeHandoff;
     /** The verdict; absent means no check was requested (`none`). */
     accept?: AcceptOutcome;
+    /** `summary` is older child text, not a final report. */
+    staleReport?: true;
     logicalId?: string;
     generationId?: string;
     policyHash?: string;

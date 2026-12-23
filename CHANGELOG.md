@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- `subagent_done` no longer loses a child's report. The first call that would lose something keeps the session open and says what is missing: no report written since the child's last work, or how many of its own subagents are still running. A second call closes. Before, a child that called it right after its last work returned an older message, such as "waiting for its result", as its result.
+- When a child closes without a final report, its result says that the text below is an older message. The `.exit` sidecar then carries `staleReport: true` beside `type: "done"`; every other sidecar is unchanged.
+
 ## 0.5.9 (2026-12-17)
 
 ### Session rotation
