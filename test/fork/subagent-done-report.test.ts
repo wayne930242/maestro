@@ -89,6 +89,8 @@ interface Child {
 	shutdowns(): number;
 	/** Emits one extension event to the child protocol. */
 	emit(name: string, event?: { messages?: MessageEntry["message"][] }): void;
+	/** Every child's row is gone, as when its result was just sent. */
+	returned(): void;
 	/** The prompts the child protocol sent into its own session. */
 	prompts: string[];
 	/** Calls subagent_done as `id`; the branch must already hold that call. */
@@ -119,9 +121,8 @@ async function withChild(
 	for (const key of keys) delete process.env[key];
 	const sessionFile = join(dir, "child.jsonl");
 	process.env.PI_SUBAGENT_SESSION = sessionFile;
-	slot[SUBAGENT_RUNTIME_KEY] = {
-		runningSubagents: new Map(children.map((row, i) => [`child-${i}`, row])),
-	};
+	const rows = new Map(children.map((row, i) => [`child-${i}`, row]));
+	slot[SUBAGENT_RUNTIME_KEY] = { runningSubagents: rows };
 	try {
 		const { api, eventHandlers, registeredTools, sentUserMessages } =
 			createMockExtensionApi();
@@ -144,6 +145,7 @@ async function withChild(
 				for (const handler of eventHandlers.get(name) ?? [])
 					handler(event, ctx);
 			},
+			returned: () => rows.clear(),
 			prompts: sentUserMessages,
 			async done(id) {
 				const result = await tool.execute(id, {}, undefined, undefined, ctx);
@@ -231,6 +233,23 @@ describe("subagent_done without a report since the last work", () => {
 			assert.equal(child.exit(), undefined);
 		}));
 
+	it("asks when the only work after the text runs beside the call", () =>
+		withChild(async (child) => {
+			child.branch.push(
+				user("Plan the change."),
+				assistant(text("Plan: shall I go on?")),
+				user("Yes."),
+				assistant(call("t1", "bash"), call("d1", "subagent_done")),
+			);
+			assert.notEqual(await child.done("d1"), CLOSED);
+			child.branch.push(
+				toolResult("t1", "bash"),
+				assistant(call("d2", "subagent_done")),
+			);
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done", staleReport: true });
+		}));
+
 	it("asks again in a later run, which has its own missing report", () =>
 		withChild(async (child) => {
 			workedWithoutReport(child.branch);
@@ -302,6 +321,52 @@ describe("subagent_done with the child's own subagents still running", () => {
 			assert.equal(await child.done("d2"), CLOSED);
 			assert.deepEqual(child.exit(), { type: "done", staleReport: true });
 		}, running));
+
+	it("keeps a report written beside the refused call and another tool", () =>
+		withChild(async (child) => {
+			child.branch.push(
+				user("Plan the change."),
+				assistant(
+					text("Final plan."),
+					call("t1", "todo"),
+					call("d1", "subagent_done"),
+				),
+			);
+			assert.notEqual(await child.done("d1"), CLOSED);
+			child.branch.push(
+				toolResult("t1", "todo"),
+				assistant(call("d2", "subagent_done")),
+			);
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done" });
+		}, running));
+
+	it("waits for a result that arrives while the child writes the call", () => {
+		return withChild(
+			async (child) => {
+				child.branch.push(user("Plan the change."));
+				child.emit("turn_start");
+				// Delivery drops the row and queues the result behind this turn.
+				child.returned();
+				child.branch.push(
+					assistant(text("Final plan."), call("d1", "subagent_done")),
+				);
+				const answer = await child.done("d1");
+				assert.match(answer, /not closed/i);
+				assert.match(answer, /\b1 subagent\b.*just returned/i);
+				assert.equal(child.exit(), undefined);
+
+				child.branch.push(childResult);
+				child.emit("turn_start");
+				child.branch.push(
+					assistant(text("Final plan, revised."), call("d2", "subagent_done")),
+				);
+				assert.equal(await child.done("d2"), CLOSED);
+				assert.deepEqual(child.exit(), { type: "done" });
+			},
+			[{ name: "research" }],
+		);
+	});
 
 	it("ignores persistent specialists and suppressed runs", () =>
 		withChild(
