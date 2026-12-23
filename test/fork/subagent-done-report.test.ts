@@ -1,0 +1,384 @@
+import "../clean-host-env.ts";
+import "../isolated-agent-dir.ts";
+import assert from "node:assert/strict";
+import {
+	appendFileSync,
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { DONE_NUDGE_MESSAGE } from "../../maestro/adapters/pi/child/done-nudge.ts";
+import subagentDoneExtension from "../../maestro/adapters/pi/child/protocol.ts";
+import { SUBAGENT_RUNTIME_KEY } from "../../maestro/core/undelivered-children.ts";
+import type { TrackedRunRow } from "../../maestro/core/tracked-runs.ts";
+import { createDelivery } from "../../pi-extension/subagents/delivery.ts";
+import { createMockExtensionApi } from "../helpers/mock-extension-api.ts";
+import { fixture } from "./pi-run-session-fixture.ts";
+
+// `subagent_done` returns the child's last text as its report. The first call
+// that would lose something (no report since the last work, or the child's own
+// subagents still out) answers what is missing; a second call closes.
+
+interface Block {
+	type: string;
+	text?: string;
+	id?: string;
+	name?: string;
+}
+interface MessageEntry {
+	type: "message";
+	message: {
+		role: "user" | "assistant" | "toolResult";
+		content: Block[];
+		stopReason?: "stop";
+		toolCallId?: string;
+		toolName?: string;
+	};
+}
+interface CustomEntry {
+	type: "custom_message";
+	customType: string;
+	content: string;
+	display: boolean;
+}
+type Entry = MessageEntry | CustomEntry;
+interface ExitSidecar {
+	type: string;
+	staleReport?: boolean;
+}
+
+const text = (value: string): Block => ({ type: "text", text: value });
+const call = (id: string, name: string): Block => ({
+	type: "toolCall",
+	id,
+	name,
+});
+const user = (value: string): MessageEntry => ({
+	type: "message",
+	message: { role: "user", content: [text(value)] },
+});
+const assistant = (...content: Block[]): MessageEntry => ({
+	type: "message",
+	message: { role: "assistant", stopReason: "stop", content },
+});
+const toolResult = (toolCallId: string, toolName: string): MessageEntry => ({
+	type: "message",
+	message: { role: "toolResult", toolCallId, toolName, content: [text("ok")] },
+});
+const childResult: CustomEntry = {
+	type: "custom_message",
+	customType: "subagent_result",
+	content: 'Sub-agent "research" completed (10s).',
+	display: true,
+};
+
+const CLOSED = "Shutting down subagent session.";
+const WAITING = "I launched research and end this turn to wait for its result.";
+
+interface Child {
+	branch: Entry[];
+	sessionFile: string;
+	shutdowns(): number;
+	/** Emits one extension event to the child protocol. */
+	emit(name: string): void;
+	/** Calls subagent_done as `id`; the branch must already hold that call. */
+	done(id: string): Promise<string>;
+	exit(): ExitSidecar | undefined;
+}
+
+async function withChild(
+	run: (child: Child) => Promise<void>,
+	children: TrackedRunRow[] = [],
+) {
+	const dir = realpathSync(mkdtempSync(join(tmpdir(), "subagents-test-")));
+	const keys = [
+		"PI_SUBAGENT_AUTO_EXIT",
+		"PI_SUBAGENT_PERSISTENT",
+		"PI_SUBAGENT_SESSION",
+		"PI_SUBAGENT_ID",
+		"PI_SUBAGENT_ACTIVITY_FILE",
+		"PI_SUBAGENT_PROCESS_FILE",
+	];
+	const previous = keys.map((key) => [key, process.env[key]] as const);
+	// SAFETY: `globalThis` has no index signature for this symbol key; the child
+	// protocol reads only `runningSubagents` rows from it.
+	const slot = globalThis as typeof globalThis & {
+		[SUBAGENT_RUNTIME_KEY]?: { runningSubagents: Map<string, TrackedRunRow> };
+	};
+	const previousSlot = slot[SUBAGENT_RUNTIME_KEY];
+	for (const key of keys) delete process.env[key];
+	const sessionFile = join(dir, "child.jsonl");
+	process.env.PI_SUBAGENT_SESSION = sessionFile;
+	slot[SUBAGENT_RUNTIME_KEY] = {
+		runningSubagents: new Map(children.map((row, i) => [`child-${i}`, row])),
+	};
+	try {
+		const { api, eventHandlers, registeredTools } = createMockExtensionApi();
+		subagentDoneExtension(api);
+		const tool = registeredTools.find((t) => t.name === "subagent_done");
+		assert.ok(tool);
+		const branch: Entry[] = [];
+		let shutdowns = 0;
+		const ctx = {
+			shutdown: () => shutdowns++,
+			sessionManager: { getBranch: () => branch },
+		};
+		await run({
+			branch,
+			sessionFile,
+			shutdowns: () => shutdowns,
+			emit(name) {
+				for (const handler of eventHandlers.get(name) ?? []) handler({}, ctx);
+			},
+			async done(id) {
+				const result = await tool.execute(id, {}, undefined, undefined, ctx);
+				branch.push(toolResult(id, "subagent_done"));
+				return result.content[0].text;
+			},
+			exit: () =>
+				existsSync(`${sessionFile}.exit`)
+					? JSON.parse(readFileSync(`${sessionFile}.exit`, "utf8"))
+					: undefined,
+		});
+	} finally {
+		slot[SUBAGENT_RUNTIME_KEY] = previousSlot;
+		for (const [key, value] of previous)
+			if (value === undefined) delete process.env[key];
+			else process.env[key] = value;
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+/** A child that said it waits, got its child's result, worked, and wrote nothing. */
+function workedWithoutReport(branch: Entry[]) {
+	branch.push(
+		user("Plan the change."),
+		assistant(call("t1", "subagent")),
+		toolResult("t1", "subagent"),
+		assistant(text(WAITING)),
+		childResult,
+		assistant(call("t2", "bash")),
+		toolResult("t2", "bash"),
+	);
+}
+
+describe("subagent_done without a report since the last work", () => {
+	it("asks for the report first, then closes and marks the older text", () =>
+		withChild(async (child) => {
+			workedWithoutReport(child.branch);
+			child.branch.push(assistant(call("d1", "subagent_done")));
+			const answer = await child.done("d1");
+			assert.notEqual(answer, CLOSED);
+			assert.match(answer, /not closed/i);
+			assert.match(answer, /write (it|your final report)/i);
+			assert.equal(child.exit(), undefined);
+			assert.equal(child.shutdowns(), 0);
+
+			child.branch.push(assistant(call("d2", "subagent_done")));
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done", staleReport: true });
+			assert.equal(child.shutdowns(), 1);
+		}));
+
+	it("closes unmarked once the child writes the report it was asked for", () =>
+		withChild(async (child) => {
+			workedWithoutReport(child.branch);
+			child.branch.push(assistant(call("d1", "subagent_done")));
+			assert.notEqual(await child.done("d1"), CLOSED);
+			child.branch.push(
+				assistant(text("Final plan."), call("d2", "subagent_done")),
+			);
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done" });
+		}));
+
+	it("asks when a child's result alone followed the text", () =>
+		withChild(async (child) => {
+			child.branch.push(
+				user("Plan the change."),
+				assistant(text(WAITING)),
+				childResult,
+				assistant(call("d1", "subagent_done")),
+			);
+			assert.notEqual(await child.done("d1"), CLOSED);
+			assert.equal(child.exit(), undefined);
+		}));
+
+	it("asks a child that never wrote anything", () =>
+		withChild(async (child) => {
+			child.branch.push(
+				user("Plan the change."),
+				assistant(call("t1", "bash")),
+				toolResult("t1", "bash"),
+				assistant(call("d1", "subagent_done")),
+			);
+			assert.notEqual(await child.done("d1"), CLOSED);
+			assert.equal(child.exit(), undefined);
+		}));
+
+	it("asks again in a later run, which has its own missing report", () =>
+		withChild(async (child) => {
+			workedWithoutReport(child.branch);
+			child.branch.push(assistant(call("d1", "subagent_done")));
+			await child.done("d1");
+			child.branch.push(assistant(text("Still waiting.")));
+			child.emit("before_agent_start");
+			child.branch.push(childResult, assistant(call("d2", "subagent_done")));
+			assert.notEqual(await child.done("d2"), CLOSED);
+			assert.equal(child.exit(), undefined);
+		}));
+});
+
+describe("subagent_done with the child's own subagents still running", () => {
+	const running = [{ name: "research" }, { name: "review" }];
+
+	it("says how many are still running first, then closes", () =>
+		withChild(async (child) => {
+			child.branch.push(
+				user("Plan the change."),
+				assistant(text("Final plan."), call("d1", "subagent_done")),
+			);
+			const answer = await child.done("d1");
+			assert.match(answer, /not closed/i);
+			assert.match(answer, /\b2 subagents\b.*still running/i);
+			assert.equal(child.exit(), undefined);
+			assert.equal(child.shutdowns(), 0);
+
+			child.branch.push(assistant(call("d2", "subagent_done")));
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done" });
+			assert.equal(child.shutdowns(), 1);
+		}, running));
+
+	it("names both things missing in one answer, so the second call closes", () =>
+		withChild(async (child) => {
+			workedWithoutReport(child.branch);
+			child.branch.push(assistant(call("d1", "subagent_done")));
+			const answer = await child.done("d1");
+			assert.match(answer, /still running/i);
+			assert.match(answer, /report/i);
+			child.branch.push(assistant(call("d2", "subagent_done")));
+			assert.equal(await child.done("d2"), CLOSED);
+			assert.deepEqual(child.exit(), { type: "done", staleReport: true });
+		}, running));
+
+	it("ignores persistent specialists and suppressed runs", () =>
+		withChild(
+			async (child) => {
+				child.branch.push(
+					user("Plan the change."),
+					assistant(text("Final plan."), call("d1", "subagent_done")),
+				);
+				assert.equal(await child.done("d1"), CLOSED);
+			},
+			[
+				{ name: "specialist", persistent: true },
+				{ name: "gone", lifecycle: { delivery: "suppressed" } },
+			],
+		));
+});
+
+describe("subagent_done closes on the first call", () => {
+	const cases: [string, Entry[]][] = [
+		[
+			"when the report follows the last work",
+			[
+				assistant(call("t1", "bash")),
+				toolResult("t1", "bash"),
+				assistant(text("Final plan.")),
+				user("Looks good, close it."),
+				assistant(call("d1", "subagent_done")),
+			],
+		],
+		[
+			"when the done nudge asks for the call without more text",
+			[
+				assistant(call("t1", "bash")),
+				toolResult("t1", "bash"),
+				assistant(text("Final plan.")),
+				user(DONE_NUDGE_MESSAGE),
+				{
+					type: "custom_message",
+					customType: "memory-context",
+					content: "context",
+					display: false,
+				},
+				assistant(call("d1", "subagent_done")),
+			],
+		],
+		[
+			"when the report shares a message with the call and another tool",
+			[
+				assistant(
+					text("Final plan."),
+					call("t1", "todo"),
+					call("d1", "subagent_done"),
+				),
+				toolResult("t1", "todo"),
+			],
+		],
+	];
+	for (const [name, entries] of cases)
+		it(name, () =>
+			withChild(async (child) => {
+				child.branch.push(user("Plan the change."), ...entries);
+				assert.equal(await child.done("d1"), CLOSED);
+				assert.deepEqual(child.exit(), { type: "done" });
+				assert.equal(child.shutdowns(), 1);
+			}),
+		);
+});
+
+describe("the parent's result for a child that wrote no final report", () => {
+	async function deliver(exit: { type: "done"; staleReport?: boolean }) {
+		let content = "";
+		await fixture(async (f) => {
+			const { api, sentMessages } = createMockExtensionApi();
+			f.options.hooks.onSettled = (...args) => {
+				f.settled.push(args[1]);
+				return createDelivery({
+					runtime: {
+						pi: api,
+						liveApi: api,
+						runningSubagents: new Map(),
+						session: f.session,
+					},
+					updateWidget() {},
+					startPersistentStopTimeout() {},
+				}).deliverPiCompletion(...args);
+			};
+			f.options.hooks.onSpawned = (record) => {
+				f.complete(record, exit);
+				appendFileSync(
+					record.sessionFile,
+					`${JSON.stringify(assistant(text(WAITING)))}\n`,
+				);
+			};
+			const input = f.input();
+			const handle = await f.session.spawnPi(input);
+			await f.session.supervise(handle, input.task);
+			assert.equal(f.settled[0]!.summary, WAITING);
+			assert.equal(f.settled[0]!.summarySource, "child");
+			assert.equal(sentMessages[0].message.customType, "subagent_result");
+			content = sentMessages[0].message.content;
+		});
+		return content;
+	}
+
+	it("marks older text as not the final report, outside the child's own block", async () => {
+		const content = await deliver({ type: "done", staleReport: true });
+		const mark = content.search(/no final report/i);
+		assert.ok(mark >= 0, content);
+		assert.ok(mark < content.indexOf(WAITING));
+		assert.match(content, /^Sub-agent "child" completed \(/);
+	});
+
+	it("leaves an ordinary report unmarked", async () => {
+		assert.doesNotMatch(await deliver({ type: "done" }), /no final report/i);
+	});
+});
