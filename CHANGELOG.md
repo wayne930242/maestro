@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.10 (2026-12-23)
 
 ### Fixes
 - `subagent_done` no longer loses a child's report. The first call that would lose something keeps the session open and says what is missing: no report written since the child's last work, how many of its own subagents are still running, or how many returned a result the child has not read. When several return in one turn, Pi by default hands over one result per turn, and the later ones count until the child gets them. A second call closes. Before, a child that called it right after its last work returned an older message, such as "waiting for its result", as its result.
