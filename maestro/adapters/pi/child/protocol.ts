@@ -267,6 +267,9 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 			| undefined;
 		const doneGate = createDoneGate();
 		let nudgeSent = false;
+		// A result that lands while the child writes its message has left the
+		// registry, but reaches the child only after the turn.
+		let childrenAtTurnStart = 0;
 		// A child without auto-exit closes only through subagent_done, so one that
 		// forgets it is asked once whether its task is complete.
 		const doneNudge =
@@ -423,6 +426,7 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 
 		pi.on("turn_start", (event) => {
 			recorder.turnStart(event.turnIndex);
+			childrenAtTurnStart = countUndeliveredChildren();
 		});
 
 		pi.on("turn_end", (event) => {
@@ -637,21 +641,23 @@ export function createChildExtension(renderWidget?: ChildPresentationHook) {
 				"It will close this session and return your results to the main session. " +
 				"Your LAST assistant message before calling this becomes the summary returned to the caller.",
 			parameters: Type.Object({}),
-			async execute(toolCallId, _params, _signal, _onUpdate, ctx) {
+			async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
 				const sessionFile = process.env.PI_SUBAGENT_SESSION;
 				let staleReport = false;
 				// A persistent specialist stays open, so it drops nothing here.
 				if (!persistent) {
 					try {
-						staleReport = isReportMissing(
-							ctx.sessionManager.getBranch(),
-							toolCallId,
-						);
+						staleReport = isReportMissing(ctx.sessionManager.getBranch());
 					} catch {
 						// Without session evidence the call closes as asked.
 					}
+					const runningChildren = countUndeliveredChildren();
 					const refusal = doneGate.refuse({
-						undeliveredChildren: countUndeliveredChildren(),
+						runningChildren,
+						returnedChildren: Math.max(
+							0,
+							childrenAtTurnStart - runningChildren,
+						),
 						reportMissing: staleReport,
 					});
 					// Before the recorder: its done snapshot is final.

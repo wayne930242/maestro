@@ -157,8 +157,8 @@ An `auto-exit` child that launches its own subagents stays open until each of th
 
 `subagent_done` returns the child's last text as its report. The first call in a run that would lose something does not close the session. It answers what is missing:
 
-- The child wrote no text since its last work: a tool result, or a result or help request from its own subagents. A prompt, such as a user's approval, is not work, so a report written before it still counts. So does text in the same message as the call.
-- Subagents it launched are still running, with their number. Persistent specialists do not count.
+- The child wrote no text since its last work: a tool call, or a result or help request from its own subagents. A prompt, such as a user's approval, is not work, so a report written before it still counts. So does text in the same message as the call, whatever tools run beside it.
+- Subagents it launched are still running, with their number, or returned during this turn, so the child has not read the result. Persistent specialists do not count.
 
 A second call in the same run closes the session as it is. If the report is still missing, the child's `.exit` sidecar is `{"type":"done","staleReport":true}`, and the parent's result says before the report block that the text is an older message, not the child's result. Persistent specialists stay open after `subagent_done` and are never asked.
 

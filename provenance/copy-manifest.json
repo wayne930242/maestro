@@ -101,7 +101,7 @@
 			"classification": "split",
 			"owned_change": {
 				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: routing guidelines state how an omitted model and thinking resolve and name solutionSpace as a reason to omit thinking on task: launches (pi-herdr-agents fork 7a8055c, 1a56ede) | weihung fork: complex-coding task category (pi-herdr-agents fork 9e5b514) | weihung fork: document the optional work item and outcome row identifiers | Tracked-run snapshot: a \"Tracked-run snapshot (pi-herdr-agents:runs:v1)\" section after the PI_SUBAGENT_ID hint documents the probe, its fields and its reload gap. | Record the maintained npm scope (458ba7a). | weihung fork: the subagent_send description names agy children (agy harness) | weihung fork: document how subagent_done closes.",
-				"blob": "6ff721ca63989ff5bbccdbebed15f4295ac6431a"
+				"blob": "11d0fa2df28109cb7dba8854edc1dbc5c5e299b4"
 			}
 		},
 		{
@@ -212,7 +212,7 @@
 			"archive": "provenance/upstream/maestro/adapters/pi/child/protocol.ts",
 			"owned_change": {
 				"reason": "weihung fork: child asks the pi-herdr-agents:exit-hold event-bus channel before it auto-exits or reports a persistent task done (pi-herdr-agents fork 74f9983) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: subagent_done asks once for a missing report or about running children before it closes, and marks an older report in the .exit sidecar.",
-				"blob": "ad2d98fd630ddfad7a9f2a44caab424fa24385e3"
+				"blob": "d944b0719e726cc568bca0c08ae8c5d53d5aa68e"
 			}
 		},
 		{

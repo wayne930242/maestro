@@ -6,16 +6,19 @@
  */
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 /**
- * Whether the child wrote no text since its last work: a tool result, or a
+ * Whether the child wrote no text since its last work: a tool call, or a
  * delivery from its own subagents. Prompts are not work, so a child asked to
  * close (the done nudge, a user's approval) keeps its previous answer as the
- * report. Text in the message that makes this call counts, whatever tools run
- * beside it.
+ * report. Tools called beside `subagent_done` run with that message's text, not
+ * after it; without text they are work, though their results are not in the
+ * branch yet.
  */
-export declare function isReportMissing(branch: readonly SessionEntry[], toolCallId: string): boolean;
+export declare function isReportMissing(branch: readonly SessionEntry[]): boolean;
 export interface DoneMissing {
-    /** The child's own subagents whose results have not reached it. */
-    undeliveredChildren: number;
+    /** The child's own subagents that still run. */
+    runningChildren: number;
+    /** Those that returned during this turn: Pi hands over the result after it. */
+    returnedChildren: number;
     reportMissing: boolean;
 }
 export interface DoneGate {
