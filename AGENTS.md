@@ -45,6 +45,13 @@ The build emits JS and declarations into `dist/`.
 - Experimental worker entries remain separate and are excluded from `0.1.0`.
   M5 follows the stable H2 switch; pi-worker uses a local experimental tarball
   meanwhile. Experimental parity is not stable-tool parity.
+- An agy child runs no command to reach its parent. It ends with a fixed REPORT or
+  QUESTION block in its own Herdr pane; the parent reads it and turns it into
+  `subagent_result` or `subagent_ping`. Add no permission overlay and no input
+  interceptor, and never skip permissions.
+- Codex's own config governs its sandbox, approvals and effort. Maestro launches
+  `codex exec -m <model>` with the prompt on stdin and collects the result; add no
+  override and no role key for them.
 
 ## Checks
 
