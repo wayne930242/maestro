@@ -1,14 +1,31 @@
+import { isRecord, isString } from "./config/type-guards.ts";
 import { projectTrackedRuns, type TrackedRunRow } from "./tracked-runs.ts";
 
 /**
  * The process-local slot that holds this process's running-subagent registry.
  * The subagents extension owns and writes it; the child protocol extension
- * only reads it, so both agree on one key without importing each other.
+ * reads it, and drops from `sentRuns` what it no longer waits for, so both
+ * agree on one key without importing each other.
  */
 export const SUBAGENT_RUNTIME_KEY = Symbol.for("pi-subagents/runtime");
 
 interface RuntimeSlot {
 	runningSubagents?: ReadonlyMap<string, TrackedRunRow>;
+	/** Ended runs whose result or help request was sent to this session. */
+	sentRuns?: Set<string>;
+}
+
+/** Custom messages that bring a session new material from its own subagents. */
+export const CHILD_DELIVERIES: ReadonlySet<string> = new Set([
+	"subagent_result",
+	"subagent_ping",
+]);
+
+/** The fields of a session entry that tell which run it reports. */
+interface DeliveryEntry {
+	type: string;
+	customType?: string;
+	details?: unknown;
 }
 
 function readRuntimeSlot(): RuntimeSlot | undefined {
@@ -43,4 +60,36 @@ export function hasUndeliveredChildren(
 	slot: RuntimeSlot | undefined = readRuntimeSlot(),
 ): boolean {
 	return countUndeliveredChildren(slot) > 0;
+}
+
+/**
+ * The ended runs whose result or help request was sent to this session but is
+ * not in its branch yet, so the model has not read it. Pi queues what arrives
+ * during a turn and by default hands over one message per turn: a second result
+ * waits behind the one the model answers. The branch tells, not Pi's events,
+ * because a message stored without a turn raises none.
+ */
+export function unreadRuns(
+	branch: readonly DeliveryEntry[],
+	slot: RuntimeSlot | undefined = readRuntimeSlot(),
+): string[] {
+	const unread = new Set(slot?.sentRuns);
+	for (const { type, customType, details } of branch) {
+		if (type !== "custom_message" || !isRecord(details)) continue;
+		if (CHILD_DELIVERIES.has(customType ?? "") && isString(details.id))
+			unread.delete(details.id);
+	}
+	return [...unread];
+}
+
+/**
+ * Forgets the sent runs in `branch`, which the session has read, so they stay
+ * read when it moves to another branch. Without a branch, forgets them all.
+ */
+export function forgetSentRuns(
+	branch?: readonly DeliveryEntry[],
+	slot: RuntimeSlot | undefined = readRuntimeSlot(),
+): void {
+	if (!slot?.sentRuns) return;
+	slot.sentRuns = new Set(branch ? unreadRuns(branch, slot) : []);
 }

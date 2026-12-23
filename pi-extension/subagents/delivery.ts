@@ -390,6 +390,12 @@ export function createDelivery({
 		);
 	}
 
+	/** Its row is gone, but Pi may hold the message until a later turn. */
+	function sent(running: RunningSubagent): "delivered" {
+		(runtime.sentRuns ??= new Set()).add(running.id);
+		return "delivered";
+	}
+
 	function suppress(running: RunningSubagent): "suppressed" {
 		running.lifecycle = markDelivery(running.lifecycle, "suppressed");
 		runningSubagents.delete(running.id);
@@ -465,7 +471,7 @@ export function createDelivery({
 				resolveCancelledPresentation(result, running.name, cancellation),
 				details,
 			);
-			return "delivered";
+			return sent(running);
 		}
 		if (result.ping) {
 			// The sidecar's name is child-written; headers use the parent-owned name.
@@ -555,7 +561,7 @@ export function createDelivery({
 				]);
 			sendSubagentResult(api, presentation, details);
 		}
-		return "delivered";
+		return sent(running);
 	}
 
 	return {

@@ -4,12 +4,8 @@
  * nothing since its last work would return an older message as its result, and
  * one whose own subagents still run would drop what they return.
  */
+import { CHILD_DELIVERIES } from "../../../core/undelivered-children.js";
 const DONE_TOOL = "subagent_done";
-/** Custom messages that bring the child new material from its own subagents. */
-const CHILD_DELIVERIES = new Set([
-    "subagent_result",
-    "subagent_ping",
-]);
 /**
  * Whether the child wrote no text since its last work: a tool call, or a
  * delivery from its own subagents. Prompts are not work, so a child asked to
@@ -72,7 +68,9 @@ export function createDoneGate() {
             if (runningChildren > 0)
                 answer.push(`${runningChildren === 1 ? "1 subagent you launched is" : `${runningChildren} subagents you launched are`} still running, and closing now drops what they return. To wait, end your turn without calling subagent_done; each result arrives as a message.`);
             if (returnedChildren > 0)
-                answer.push(`${returnedChildren === 1 ? "1 subagent" : `${returnedChildren} subagents`} you launched just returned, and closing now drops the result. It arrives as a message after this turn; read it before you close.`);
+                answer.push(returnedChildren === 1
+                    ? "1 subagent you launched just returned, and closing now drops the result. It arrives as a message after this turn; read it before you close."
+                    : `${returnedChildren} subagents you launched just returned, and closing now drops their results. Each arrives as its own message, possibly one per turn; read them all before you close.`);
             if (reportMissing)
                 answer.push("You have written no report since your last work, so your caller would not get your result. Write your final report in full, even if you wrote it before that work, then call subagent_done.");
             answer.push("Calling subagent_done again closes the session as it is.");

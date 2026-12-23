@@ -144,6 +144,11 @@ export interface HeldDelivery {
 }
 export interface SubagentRuntime {
     runningSubagents: Map<string, RunningSubagent>;
+    /**
+     * Ended runs whose result or help request was sent to this session and may
+     * still wait in Pi's queue (unreadRuns). Optional for older slots.
+     */
+    sentRuns?: Set<string>;
     /** Same-process, Pi-only custody. The run session still owns every child. */
     transfer?: TransferState;
     /** Persistent launches acquiring resources but not yet represented by a row. */

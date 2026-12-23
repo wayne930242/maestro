@@ -17,7 +17,7 @@ export declare function isReportMissing(branch: readonly SessionEntry[]): boolea
 export interface DoneMissing {
     /** The child's own subagents that still run. */
     runningChildren: number;
-    /** Those that returned during this turn: Pi hands over the result after it. */
+    /** Those whose result Pi has queued but not handed over yet. */
     returnedChildren: number;
     reportMissing: boolean;
 }

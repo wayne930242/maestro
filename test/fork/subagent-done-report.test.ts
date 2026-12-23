@@ -470,6 +470,24 @@ describe("subagent_done with the child's own subagents still running", () => {
 			[{ name: "research" }],
 		));
 
+	it("remembers a result as read when the session moves to another branch", () =>
+		withChild(
+			async (child) => {
+				child.branch.push(user("Plan the change."));
+				child.returned("research");
+				child.reads();
+				child.branch.push(assistant(text("Plan.")));
+				child.emit("agent_settled");
+				child.branch.splice(1);
+				child.branch.push(
+					assistant(text("Final plan."), call("d1", "subagent_done")),
+				);
+				assert.equal(await child.done("d1"), CLOSED);
+				assert.deepEqual(child.exit(), { type: "done" });
+			},
+			[{ name: "research" }],
+		));
+
 	it("ignores persistent specialists and suppressed runs", () =>
 		withChild(
 			async (child) => {

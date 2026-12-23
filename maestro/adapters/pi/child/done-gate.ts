@@ -6,14 +6,9 @@
  */
 
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
+import { CHILD_DELIVERIES } from "../../../core/undelivered-children.ts";
 
 const DONE_TOOL = "subagent_done";
-
-/** Custom messages that bring the child new material from its own subagents. */
-const CHILD_DELIVERIES: ReadonlySet<string> = new Set([
-	"subagent_result",
-	"subagent_ping",
-]);
 
 /**
  * Whether the child wrote no text since its last work: a tool call, or a
@@ -62,7 +57,7 @@ export function isReportMissing(branch: readonly SessionEntry[]): boolean {
 export interface DoneMissing {
 	/** The child's own subagents that still run. */
 	runningChildren: number;
-	/** Those that returned during this turn: Pi hands over the result after it. */
+	/** Those whose result Pi has queued but not handed over yet. */
 	returnedChildren: number;
 	reportMissing: boolean;
 }
@@ -92,7 +87,9 @@ export function createDoneGate(): DoneGate {
 				);
 			if (returnedChildren > 0)
 				answer.push(
-					`${returnedChildren === 1 ? "1 subagent" : `${returnedChildren} subagents`} you launched just returned, and closing now drops the result. It arrives as a message after this turn; read it before you close.`,
+					returnedChildren === 1
+						? "1 subagent you launched just returned, and closing now drops the result. It arrives as a message after this turn; read it before you close."
+						: `${returnedChildren} subagents you launched just returned, and closing now drops their results. Each arrives as its own message, possibly one per turn; read them all before you close.`,
 				);
 			if (reportMissing)
 				answer.push(
