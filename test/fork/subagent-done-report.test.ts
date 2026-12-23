@@ -17,10 +17,21 @@ import {
 	DONE_NUDGE_MESSAGE,
 } from "../../maestro/adapters/pi/child/done-nudge.ts";
 import subagentDoneExtension from "../../maestro/adapters/pi/child/protocol.ts";
+import { createLifecycle } from "../../maestro/core/lifecycle.ts";
 import { SUBAGENT_RUNTIME_KEY } from "../../maestro/core/undelivered-children.ts";
 import type { TrackedRunRow } from "../../maestro/core/tracked-runs.ts";
+import type { PiRunRecord } from "../../maestro/runtime/pi-run-session-types.ts";
 import { createDelivery } from "../../pi-extension/subagents/delivery.ts";
+import type { SubagentRuntime } from "../../pi-extension/subagents/state.ts";
 import { createMockExtensionApi } from "../helpers/mock-extension-api.ts";
+import {
+	done,
+	endSubagents,
+	launch,
+	liveChild,
+	says,
+	text as saying,
+} from "./live-child-fixture.ts";
 import { fixture } from "./pi-run-session-fixture.ts";
 
 // `subagent_done` returns the child's last text as its report. The first call
@@ -48,6 +59,7 @@ interface CustomEntry {
 	customType: string;
 	content: string;
 	display: boolean;
+	details?: { id: string };
 }
 type Entry = MessageEntry | CustomEntry;
 interface ExitSidecar {
@@ -89,8 +101,12 @@ interface Child {
 	shutdowns(): number;
 	/** Emits one extension event to the child protocol. */
 	emit(name: string, event?: { messages?: MessageEntry["message"][] }): void;
-	/** Every child's row is gone, as when its result was just sent. */
-	returned(): void;
+	/** The named child's result is sent: its row is gone, and Pi queues the message. */
+	returned(name: string): void;
+	/** Pi hands the child the oldest queued result. */
+	reads(): void;
+	/** The child launched one more subagent. */
+	launched(name: string): void;
 	/** The prompts the child protocol sent into its own session. */
 	prompts: string[];
 	/** Calls subagent_done as `id`; the branch must already hold that call. */
@@ -115,17 +131,33 @@ async function withChild(
 	// SAFETY: `globalThis` has no index signature for this symbol key; the child
 	// protocol reads only `runningSubagents` rows from it.
 	const slot = globalThis as typeof globalThis & {
-		[SUBAGENT_RUNTIME_KEY]?: { runningSubagents: Map<string, TrackedRunRow> };
+		[SUBAGENT_RUNTIME_KEY]?: SubagentRuntime;
 	};
 	const previousSlot = slot[SUBAGENT_RUNTIME_KEY];
 	for (const key of keys) delete process.env[key];
 	const sessionFile = join(dir, "child.jsonl");
 	process.env.PI_SUBAGENT_SESSION = sessionFile;
-	const rows = new Map(children.map((row, i) => [`child-${i}`, row]));
-	slot[SUBAGENT_RUNTIME_KEY] = { runningSubagents: rows };
+	const {
+		api,
+		eventHandlers,
+		registeredTools,
+		sentMessages,
+		sentUserMessages,
+	} = createMockExtensionApi();
+	const runtime: SubagentRuntime = {
+		pi: api,
+		liveApi: api,
+		runningSubagents: new Map(),
+	};
+	const launched = (row: TrackedRunRow) => {
+		const id = `child-${row.name}`;
+		// SAFETY: delivery and the child protocol read only these fields of a row.
+		const record = { id, lifecycle: createLifecycle(0), ...row } as PiRunRecord;
+		runtime.runningSubagents.set(id, record);
+	};
+	for (const row of children) launched(row);
+	slot[SUBAGENT_RUNTIME_KEY] = runtime;
 	try {
-		const { api, eventHandlers, registeredTools, sentUserMessages } =
-			createMockExtensionApi();
 		subagentDoneExtension(api);
 		const tool = registeredTools.find((t) => t.name === "subagent_done");
 		assert.ok(tool);
@@ -145,7 +177,56 @@ async function withChild(
 				for (const handler of eventHandlers.get(name) ?? [])
 					handler(event, ctx);
 			},
-			returned: () => rows.clear(),
+			launched: (name) => launched({ name }),
+			returned(name) {
+				const record = [...runtime.runningSubagents.values()].find(
+					(row) => row.name === name,
+				);
+				assert.ok(record);
+				const run: Parameters<
+					ReturnType<typeof createDelivery>["deliverPiCompletion"]
+				> = [
+					// SAFETY: `launched` made this row as a run record.
+					record as PiRunRecord,
+					{
+						name,
+						task: "",
+						summary: "Findings.",
+						summarySource: "child",
+						exitCode: 0,
+						elapsed: 1,
+						run: {
+							handle: {
+								id: record.id,
+								name,
+								role: "",
+								harness: "pi",
+								cwd: dir,
+								startedAt: 0,
+								sessionId: record.id,
+							},
+							outcome: "completed",
+							exitCode: 0,
+							durationMs: 1,
+						},
+					},
+					{ id: record.id, name, prompt: "", role: "", cwd: dir },
+					// SAFETY: settling an ordinary run that was not resumed reads nothing.
+					{} as Parameters<
+						ReturnType<typeof createDelivery>["deliverPiCompletion"]
+					>[3],
+				];
+				createDelivery({
+					runtime,
+					updateWidget() {},
+					startPersistentStopTimeout() {},
+				}).deliverPiCompletion(...run);
+			},
+			reads() {
+				const sent = sentMessages.shift();
+				assert.ok(sent);
+				branch.push({ type: "custom_message", ...sent.message });
+			},
 			prompts: sentUserMessages,
 			async done(id) {
 				const result = await tool.execute(id, {}, undefined, undefined, ctx);
@@ -347,7 +428,7 @@ describe("subagent_done with the child's own subagents still running", () => {
 				child.branch.push(user("Plan the change."));
 				child.emit("turn_start");
 				// Delivery drops the row and queues the result behind this turn.
-				child.returned();
+				child.returned("research");
 				child.branch.push(
 					assistant(text("Final plan."), call("d1", "subagent_done")),
 				);
@@ -356,8 +437,8 @@ describe("subagent_done with the child's own subagents still running", () => {
 				assert.match(answer, /\b1 subagent\b.*just returned/i);
 				assert.equal(child.exit(), undefined);
 
-				child.branch.push(childResult);
 				child.emit("turn_start");
+				child.reads();
 				child.branch.push(
 					assistant(text("Final plan, revised."), call("d2", "subagent_done")),
 				);
@@ -367,6 +448,27 @@ describe("subagent_done with the child's own subagents still running", () => {
 			[{ name: "research" }],
 		);
 	});
+
+	it("counts a result beside a subagent launched in the same turn", () =>
+		withChild(
+			async (child) => {
+				child.branch.push(user("Plan the change."));
+				child.emit("turn_start");
+				child.returned("research");
+				child.launched("review");
+				child.branch.push(
+					assistant(
+						text("Final plan."),
+						call("t1", "subagent"),
+						call("d1", "subagent_done"),
+					),
+				);
+				const answer = await child.done("d1");
+				assert.match(answer, /\b1 subagent\b.*still running/i);
+				assert.match(answer, /\b1 subagent\b.*just returned/i);
+			},
+			[{ name: "research" }],
+		));
 
 	it("ignores persistent specialists and suppressed runs", () =>
 		withChild(
@@ -382,6 +484,83 @@ describe("subagent_done with the child's own subagents still running", () => {
 				{ name: "gone", lifecycle: { delivery: "suppressed" } },
 			],
 		));
+});
+
+// Pi hands over one queued message per turn by default, so of two results that
+// arrive during one turn the second is still queued while the child answers the
+// first, and its row left the registry a turn ago.
+describe("subagent_done with results still queued in Pi", () => {
+	const bothEnd = [
+		says(launch("research"), launch("asker")),
+		says(endSubagents()),
+	];
+
+	it("asks about the one the child has not read, then closes", () =>
+		liveChild(async (child) => {
+			await child.prompt("Plan the change.", [
+				...bothEnd,
+				says(saying("Final plan."), done()),
+				says(saying("Final plan, revised."), done()),
+				says(),
+			]);
+			const [first, answer, second, closed, ...rest] = child.seen();
+			assert.deepEqual([first, second].sort(), ["ping", "result"]);
+			assert.match(answer, /not closed/i);
+			assert.match(answer, /\b1 subagent\b.*just returned/i);
+			assert.doesNotMatch(answer, /still running|no report/i);
+			assert.equal(closed, CLOSED);
+			assert.deepEqual(rest, []);
+			assert.deepEqual(child.exit(), { type: "done" });
+			assert.equal(child.shutdowns(), 1);
+		}));
+
+	it("closes on the repeated call though one is still queued", () =>
+		liveChild(async (child) => {
+			await child.prompt("Plan the change.", [
+				says(launch("research"), launch("review"), launch("test")),
+				says(endSubagents()),
+				says(saying("Final plan."), done()),
+				says(saying("Final plan, revised."), done()),
+				says(),
+			]);
+			const [first, answer, ...rest] = child.seen();
+			assert.equal(first, "result");
+			assert.match(answer, /\b2 subagents\b.*just returned/i);
+			assert.deepEqual(rest, ["result", CLOSED, "result"]);
+			assert.deepEqual(child.exit(), { type: "done" });
+		}));
+
+	it("closes on the first call once the child has read both", () =>
+		liveChild(async (child) => {
+			await child.prompt("Plan the change.", [
+				...bothEnd,
+				says(endSubagents()),
+				says(saying("Final plan."), done()),
+				says(),
+			]);
+			const seen = child.seen();
+			assert.deepEqual(seen.slice(0, 2).sort(), ["ping", "result"]);
+			assert.deepEqual(seen.slice(2), [CLOSED]);
+			assert.deepEqual(child.exit(), { type: "done" });
+		}));
+
+	it("does not wait for one that an aborted run dropped", () =>
+		liveChild(async (child) => {
+			await child.prompt("Plan the change.", [
+				...bothEnd,
+				() => {
+					child.escape();
+					return says(saying("Cut off."));
+				},
+			]);
+			assert.equal(child.seen().length, 1);
+			await child.prompt("Close it now.", [
+				says(saying("Final plan."), done()),
+				says(),
+			]);
+			assert.deepEqual(child.seen().slice(1), [CLOSED]);
+			assert.deepEqual(child.exit(), { type: "done" });
+		}));
 });
 
 describe("subagent_done closes on the first call", () => {
